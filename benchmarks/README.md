@@ -26,6 +26,7 @@ Put independent timing archives directly in `benchmarks/` with a `log_sha256` co
 | L40, Chai-1 and Mol-1, `faster` at `07388554` | [Chai-1 report](https://github.com/sokrypton/colabfold-agents/issues/8#issuecomment-8116860728) · [Mol-1 report](https://github.com/sokrypton/colabfold-agents/issues/8#issuecomment-8119251907) | [Chai-1 calls](l40-chai1-faster-07388554-calls.csv) · [Mol-1 calls](l40-mol1-faster-07388554-calls.csv) |
 | L40, seven models, `faster` at `3d263bf5` | [Report](https://github.com/sokrypton/colabfold-agents/issues/8#issuecomment-8129833150) | [Calls](l40-seven-models-faster-3d263bf5-calls.csv) · [Run-log rows](l40-seven-models-faster-3d263bf5-runs.jsonl) |
 | A30, seven models, `faster` at `7dc7a54c` | [Report](https://github.com/sokrypton/colabfold-agents/issues/8#issuecomment-8141731885) | [Run-log rows](a30-seven-models-faster-7dc7a54c-runs.jsonl) |
+| RTX 4080 SUPER, seven models, `faster` at `56796391` | [Report](https://github.com/sokrypton/colabfold-agents/issues/54#issuecomment-8234168976) | [Run-log rows](rtx4080s-seven-models-faster-56796391-runs.jsonl) |
 
 For checks beyond the seven scored lengths, see the [C232](../lengths/c232/README.md) and [C234](../lengths/c234/README.md) reports.
 
