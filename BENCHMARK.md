@@ -16,6 +16,16 @@
 
 ### First results with separate switches
 
+In [C404](https://github.com/sokrypton/colabfold-cuda/commit/b8224f5d4c82d0e8b96784d8273cbb97e19460c9), ORBIT’s aligned decoder combines the final LayerNorm with the projection to three position updates in eligible five-sample runs. WARP also extended packed attention outputs to the 16-bit and dense paths. The 8-bit sparse attention result went from **3.815746×** to **3.821960×**.
+
+| Precision | Configuration | Previous run | C404 | Change in warm time |
+|---|---|---:|---:|---:|
+| 8-bit | Dense | 3.3818× | 3.3926× | -0.317% |
+| 8-bit | Sparse attention only | 3.8157× | 3.8220× | -0.163% |
+| 16-bit | Sparse attention only | 2.7363× | 2.7417× | -0.195% |
+
+[All 21 timings](benchmarks/ob0-warp-calls.csv#L471-L491) cover seven lengths per configuration. The runs used one H100 SXM. The comparison uses the last published measurement for each setting, C403 for 8-bit sparse attention and C396 for the others. Each length produced identical outputs across three calls. All 1,197 output files matched those runs byte for byte. The experimental selector from the Boston trial stayed off. The other configurations keep their latest complete measurements.
+
 In [C403](https://github.com/sokrypton/colabfold-cuda/commit/7a42ba92ef0b420ddeac161bf410aaaea946484c), ORBIT’s compact atom gather combines the atom projection and the sum for each token on eligible inputs. It keeps the original atom order, FP16 rounding and normalization count. The 8-bit sparse attention result went from **3.807121×** to **3.815746×**.
 
 | Precision | Configuration | C402 | C403 | Change in warm time |
