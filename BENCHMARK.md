@@ -73,6 +73,21 @@ All 24 dense top picks reached 0.8. With sparse attention, 15 reached 0.8 and 22
 
 [ORBIT used the same C405 executable](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277092701), assembly, alignments and scorer as in the dense control above. Seeds 68–91 each contributed five predictions per setting. [Recreate the exact input](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277212508) from the public alignment and assembly. Keep the seed in the input file at 1 and pass each test seed on the command line. Run order alternated. In the CSV, `previous` means the earlier masks that C407 restores for complexes. Each `idx` is the zero-based index chosen by that setting and `hits` counts samples reaching 0.23. When accuracy matters on an unfamiliar complex, use dense attention as the reference.
 
+#### 16-bit accuracy on 8hfw
+
+On [C408](https://github.com/sokrypton/colabfold-cuda/commit/68f56348d0c048483485e076c39653b63bc494ea), **all 24 top picks cleared DockQ 0.49 with either dense or sparse attention**. At 0.80 the count fell from 18 to 4. The sparse top picks averaged 0.17583 below dense (paired SE 0.03381 across seeds). Even choosing the highest DockQ of the five samples after seeing the reference would leave sparse below dense on 23 of 24 seeds.
+
+| 16-bit attention | Mean of five | Top pick | Top picks ≥0.80 | Best of five |
+|---|---:|---:|---:|---:|
+| Dense | 0.81473 | 0.83508 | 18/24 | 0.88646 |
+| Sparse | 0.66816 | 0.65925 | 4/24 | 0.70442 |
+| Sparse with the block schedule starting at 577 tokens | 0.62867 | 0.62579 | 1/24 | 0.65400 |
+| Sparse with the floor set to 85 | 0.65133 | 0.64488 | 3/24 | 0.69692 |
+
+WARP used [ORBIT’s input](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277212508) on one H100 SXM with `--no-fp8 --approx=2`, seeds 68–91, 10 recycles, five samples and 200 steps. Each sparse run added `--spatt`. The two diagnostic runs set `AF3_FL_SP_LATE16_MINN=577` or `AF3_FL_SP_FLOOR=85` separately. The earlier schedule triggered an automatic retry with FP32 accumulation on seed 76. We kept the returned predictions. Excluding that pair, the mean top-pick difference for the earlier schedule was −0.21835.
+
+[All 480 predictions](benchmarks/ob0-c408-8hfw-16bit.csv) include each run’s own selection (`top=1`) and the model chains matched to reference A and B, in order. We converted the PDB coordinates to mmCIF without changing their values, then scored with [the pinned kit](https://github.com/sokrypton/colabfold-agents-foldbench/tree/bbc9b26615546e906b112d3a6d6d9c55b0b78864), FoldBench 4273f68 and OpenStructure 2.8.0. This follow-up on one selected complex is separate from the panel and speed results.
+
 ### Alignment depth and sparse attention
 
 [C406](https://github.com/sokrypton/colabfold-cuda/commit/ffd00c6b3d4943df40d34cda21704c21979fe817) adds a dense fallback for `--spatt` in both precisions. It keeps all alignment rows. For inputs of at least 192 tokens, each protein chain of 128 tokens or more needs 256 rows with an unmasked, non-gap entry and enough room for 256 rows per pass. Short chains, ligands and nucleic acids are exempt from this check. If the program cannot establish support, it uses dense attention. Shallow inputs can take longer. The seven lengths on the speed chart still refer to the measured commits below.
