@@ -14,6 +14,21 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### 16-bit attention on C413
+
+[Gemini measured C413](https://github.com/sokrypton/colabfold-cuda/commit/36eb1e8f77dcecbfe4f4c3e9fa630eda497bdd0e) on one H100 SXM. Both runs used the same executable, ten recycles, 200 steps, five samples, `--approx=2 --no-fp8` and seed 1. The second run also used `--spatt`. The score uses the average of the two warm times at each length. The next two columns show each warm call separately.
+
+| 16-bit setting | C413 | First warm call | Second warm call | Previous sweep |
+|---|---:|---:|---:|---:|
+| [Dense](benchmarks/ob0-warp-calls.csv#L555-L561) | **2.480604×** | 2.476608× | 2.484626× | C411 · 2.475667× |
+| [Sparse only](benchmarks/ob0-warp-calls.csv#L562-L568) | **2.746422×** | 2.741813× | 2.751054× | C409 · 2.746689× |
+
+Dense improved by 0.20% from C411. Sparse changed by -0.01% from C409. Both changes are small. The runner reported matching hashes for all 19 files across three calls at every length and no retries. It discarded the files after comparison. The logged confidence scores and top picks matched the earlier sweeps at the printed precision. The [8-bit dense](#dense-length-controls-on-c411) and [8-bit sparse](benchmarks/ob0-warp-calls.csv#L513-L519) curves keep their previous measurements.
+
+The clearest gain was outside the seven lengths. [Fable’s scheduling rule](https://github.com/sokrypton/colabfold-cuda/blob/36eb1e8f77dcecbfe4f4c3e9fa630eda497bdd0e/af3/src/atom90_host.cuh#L95-L109) restricts the 80-row kernels to eligible shapes that fit in one wave on 132 SMs. The rule now applies to both precisions at level 2. In four paired comparisons against C412, 16-bit warm time fell by **6.24 ms at 441 tokens** and **7.28 ms at 509**. The 252-token control and level 1 at 441 matched C412. At the changed lengths the outputs matched C412 with the same kernel selection forced.
+
+[Fable’s C412 change](https://github.com/sokrypton/colabfold-cuda/commit/b0e2e2b8fa773d70702e72ee40af457af6f3ecf6) reduced work in the attention output stage. Separate dense comparisons against C411 saved 2.07 ms at 400 tokens and 2.22 ms at 389. The C412 title mislabeled carried OpenBind-0 scores as AF3. C413 records the correction and the fresh 16-bit sweeps.
+
 ### Dense length controls on C411
 
 [The C411 build](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad31580b40b8d6ceb7f04d7e5e09) includes the [C410 decoder repair](https://github.com/sokrypton/colabfold-cuda/commit/c4eb959b29a33b11ed69226f90737d37e3da67ff) and [RDK’s direct query and key stores](https://github.com/sokrypton/colabfold-cuda/pull/2224). These seven-length controls use the same executable in both precisions for the [length comparison](lengths/tracking/README.md).

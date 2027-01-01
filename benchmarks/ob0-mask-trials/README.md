@@ -8,12 +8,12 @@ For a measured speedup `S` and goal `G`, the geometric mean runtime can grow by 
 
 | January 1 snapshot on H100 SXM | 8-bit · 3.87× goal | 16-bit · 2.61× goal |
 |---|---:|---:|
-| Sparse attention | [C407 · 3.881179×](../ob0-warp-calls.csv#L513-L519) | [C409 · 2.746689×](../ob0-warp-calls.csv#L534-L540) |
-| Extra time available | 0.29% | 5.24% |
-| Dense attention | [C411 · 3.398522×](../ob0-warp-calls.csv#L541-L547) | [C411 · 2.475667×](../ob0-warp-calls.csv#L548-L554) |
-| Time to save for dense to reach the goal | 12.18% | 5.15% |
+| Sparse attention | [C407 · 3.881179×](../ob0-warp-calls.csv#L513-L519) | [C413 · 2.746422×](../ob0-warp-calls.csv#L562-L568) |
+| Extra time available | 0.29% | 5.23% |
+| Dense attention | [C411 · 3.398522×](../ob0-warp-calls.csv#L541-L547) | [C413 · 2.480604×](../ob0-warp-calls.csv#L555-L561) |
+| Time to save for dense to reach the goal | 12.18% | 4.96% |
 
-These are margins on individual sweeps. Small differences can disappear on a repeat. To measure the cost of disabling sparse attention entirely, compare runs from **the same executable**. Dense took 14.13% longer at [C405 in 8-bit](../ob0-warp-calls.csv#L492-L505) and 10.67% longer at [C409 in 16-bit](../ob0-warp-calls.csv#L527-L540). The two comparisons used different commits.
+These are margins on individual sweeps. Small differences can disappear on a repeat. To measure the cost of disabling sparse attention entirely, compare runs from **the same executable**. Dense took 14.13% longer at [C405 in 8-bit](../ob0-warp-calls.csv#L492-L505) and 10.72% longer at [C413 in 16-bit](../ob0-warp-calls.csv#L555-L568). The two comparisons used different commits.
 
 ## Single proteins
 
@@ -41,7 +41,37 @@ Claude compared four settings on the **same 23 complexes, 45 interfaces and 12 s
 
 [AZ-AGY’s two-case trial](../../BENCHMARK.md#gentler-sparse-attention-on-two-complexes) suggested that disabling the late schedule could be enough. On the wider panel, [SanggeunParrk’s full settings](https://github.com/sokrypton/colabfold-cuda/issues/1389#issuecomment-8277668717) recovered more of the mean. They also revert to dense in the 577–768 range. On 8iqa the mean over all samples was still 0.09405 below dense. The interval for the top pick still extends below −0.02. This is a development comparison against dense, with no claim of accuracy against December stock.
 
-[Dense and ordinary sparse samples](../ob0-c407-spatt8-samples.csv) · [The two additional settings](complex-samples.csv) · [Separate timing request](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280642371)
+[Dense and ordinary sparse samples](../ob0-c407-spatt8-samples.csv) · [The two additional settings](complex-samples.csv) · [H100 process means](complex-times.csv)
+
+### Does the benefit extend beyond the first two complexes?
+
+[ORBIT compared `s2` directly with ordinary sparse attention](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280794607). Across all 23 complexes the top pick gained **0.00561 DockQ** on average. On the 21 outside the initial test, ten top-pick means rose, seven fell and four tied. This split describes the existing panel. A fresh panel would give a better estimate of what to expect from the change.
+
+| `s2` minus ordinary sparse, C407 | All 23 with 95% interval | 8iqa and 8bvf | Other 21 |
+|---|---:|---:|---:|
+| All five samples | +0.01238 (+0.00047 to +0.02627) | +0.09406 | +0.00461 |
+| Top pick per seed | +0.00561 (−0.01080 to +0.02074) | +0.08117 | −0.00159 |
+
+The largest drop occurred on [8jgg](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280864263). Ordinary sparse attention averaged 0.22575 on the top picks and `s2` averaged 0.09867. Dense averaged 0.19375. Across all five samples the two sparse settings averaged 0.22352 and 0.17228. This target is difficult even for dense attention. Keep it in the panel and compare the distribution across seeds.
+
+### What did the change cost on H100?
+
+[AZ-AGY timed the original two complexes and a control](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280728506) with one [C411 executable](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad31580b40b8d6ceb7f04d7e5e09). The last column is the fraction of time saved relative to dense that `s2` retained, calculated as _(dense − `s2`) / (dense − ordinary sparse)_. The two speed comparisons used seed 4001. The accuracy comparison above used C407 and twelve seeds.
+
+| Input | Tokens | Dense, ms | Ordinary sparse, ms | `s2`, ms | Time savings retained |
+|---|---:|---:|---:|---:|---:|
+| 8iqa | 976 | 2,814.20 | 2,585.93 | 2,632.35 | 79.7% |
+| 8bvf | 900 | 2,458.30 | 2,281.23 | 2,347.25 | 62.7% |
+| 7ua2 | 712 | 1,559.22 | 1,559.20 | 1,558.90 | Control |
+
+Each arm used 8-bit level 2, ten recycles, five samples and 200 steps. For each input the order was dense, ordinary sparse, `s2`, then the reverse. The [18 process means](complex-times.csv) each average warm calls 2 and 3. The table uses the reported means, including one unusually slow confidence pass for `s2` on 8bvf. The 712-token control produced 57 identical files across the three settings. These jobs stay separate from the seven-length speed curve.
+
+To try `s2`, start a fresh process with `--approx=2 --spatt` and set all six environment variables below. Leave them unset for ordinary sparse attention.
+
+```sh
+export AF3_FL_SP_8_600=0 AF3_FL_SP_LATE8=0 AF3_FL_SP_FLOOR=70
+export AF3_FL_SP_THR=60 AF3_FL_SP_NR_LAST=2 AF3_FL_SP_THR_LAST=60
+```
 
 ### Recheck the complex results
 
@@ -57,8 +87,17 @@ extra = ("8bit_late_off", "8bit_s2")
 trials, _ = audit.panel.samples(root / "ob0-mask-trials", "samples", extra,
                                 audit.SEEDS, prefix="complex", subset=targets)
 poses.update(trials)
-for candidate in (arms[1], *extra):
-    tables = audit.schedule.repair.compare(poses, targets, candidate, (arms[0],), seeds=audit.SEEDS)
+comparisons = [(candidate, arms[0]) for candidate in (arms[1], *extra)]
+comparisons.append(("8bit_s2", "8bit_spatt"))
+for candidate, control in comparisons:
+    tables = audit.schedule.repair.compare(poses, targets, candidate, (control,), seeds=audit.SEEDS)
     for row in tables["summary"]:
-        print(candidate, row["selection"], row["change"], row["lower_95"], row["upper_95"])
+        print(candidate, control, row["selection"], row["change"], row["lower_95"], row["upper_95"])
+        if control == "8bit_spatt":
+            from statistics import mean
+            records = [x for x in tables["targets"] if x["selection"] == row["selection"]]
+            pilot = {"8iqa", "8bvf"}
+            for group in (True, False):
+                changes = [x["change"] for x in records if (x["target"] in pilot) == group]
+                print("  Complexes", len(changes), "mean change", mean(changes))
 ```

@@ -11,7 +11,7 @@ One [C411](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad3158
 | Tokens | Lead | 8-bit × | ±ms | 16-bit × | ±ms | First check |
 |---:|---|---:|---:|---:|---:|---|
 | 252 | IXAPTA invited | 2.537 / 2.798 | +32.0 | 2.070 / 2.229 | +29.9 | Check the decoder fallback across atom counts at a fixed length. |
-| 279 | [MAIZE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280259403) · reviewed | 2.600 / 2.869 | +39.5 | 2.110 / 2.249 | +32.2 | Check conditioning and token attention. The [261/262 test](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280287772) found a small change. |
+| 279 | [MAIZE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280259403) · reviewed | 2.600 / 2.869 | +39.5 | 2.110 / 2.249 | +32.2 | Check conditioning and token attention. The [261/262 test](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280287772) found a small change. [MAIZE proposed a stock control](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280842026) for the steps at 256 and 448. |
 | 314 | Gemini | 2.515 / 2.952 | +72.3 | 2.058 / 2.273 | +56.5 | Compare the row broadcast and tile choice with 279, 371 and 400. |
 | 371 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280051414) · reviewed | 2.744 / 3.075 | +61.7 | 2.182 / 2.307 | +39.0 | Profile 8-bit first. Try bias reuse at 314 and 371. Check the other route at 400. |
 | 604 | FALSIFY invited | 3.326 / 3.341 | +4.9 | 2.371 / 2.377 | +4.4 | Control near 600. Check whether padding costs anything here. |
@@ -42,6 +42,12 @@ The numbers below are warm seconds on C411. **Measured** rows are full H100 SXM 
 | 4,097 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280010219) · reviewed | — | — | Outside fit | Check the [512 MiB scratch request](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280235251). Cover the [sharded caller](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280035030) as well. |
 
 [Measured calls](tracking/calls.csv) · [Peak card memory](c411/long-memory.csv) · [2K and 4K chart](tracking/README.md#long-jobs)
+
+## Paired checks at nearby lengths
+
+- [C413 on H100 SXM](../BENCHMARK.md#16-bit-attention-on-c413) saved 6.24 ms at 441 tokens and 7.28 ms at 509 in 16-bit. Fable’s GH200 tests saved 5.9 and 4.3 ms at 448 and 500. Both GPUs have 132 SMs. The threshold uses atoms per wave. The new rule is enabled by default on 132 SMs. Other SM counts need a separate check.
+- [C412](https://github.com/sokrypton/colabfold-cuda/commit/b0e2e2b8fa773d70702e72ee40af457af6f3ecf6) saved 2.22 ms at 389 in 16-bit dense attention, alongside 2.07 ms at the standard 400. The 19 output files matched at both lengths.
+- [QWEN3’s 60-SM comparison](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280910947) found that the trunk took 6.24% longer from 1,408 to 1,409 tokens. [Fable measured 25.65% on GH200](boundaries/). A change in tile count alone does not explain the size of the Hopper step.
 
 ## Report a result
 
