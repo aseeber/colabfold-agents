@@ -2,7 +2,7 @@
 
 [C338–C340 and stock scores](ob0-dockq-c338-c340.csv) · [C341 scores](ob0-dockq-c341.csv) · [C342 and 16-bit scores](ob0-dockq-c342.csv) · [C342 ToMA scores](ob0-dockq-c342-toma.csv) · [C343 ToMA scores](ob0-dockq-c343-toma.csv) · [C345 scores](ob0-dockq-c345.csv) · [C349 scores](ob0-dockq-c349.csv) · [C349 sources by target](ob0-dockq-c349-sources.csv) · [Compare warm times](ob0-toma-comparison.csv) · [Read the criteria](../CHALLENGE.md#how-to-read-the-two-scores) · [C352 scores](ob0-dockq-c352.csv) · [C352 sources by target and precision](ob0-dockq-c352-sources.csv)
 
-[Options against dense](#ranked-dockq-against-dense-attention) · [C374 sparse schedule](#c374-sparse-attention-in-16-bit) · [C373 sparse repair](#c373-sparse-attention-in-16-bit) · [C370 options vs dense](#c370-options-against-dense-attention) · [Earlier diffusion ToMA](#diffusion-token-merging) · [Diffusion comparisons](ob0-diffusion-dockq-summary.csv) · [C357 compared with the same build after disabling sparse attention and row/column fusion](ob0-dockq-c357-summary.csv) · [C365 antibody panel](#c365-antibody-panel) · [C365 follow-up on 28 targets](#c365-follow-up-on-28-targets)
+[Options against dense](#ranked-dockq-against-dense-attention) · [C407 in 8-bit](#c407-sparse-attention-in-8-bit) · [C374 sparse schedule](#c374-sparse-attention-in-16-bit) · [C373 sparse repair](#c373-sparse-attention-in-16-bit) · [C370 options vs dense](#c370-options-against-dense-attention) · [Earlier diffusion ToMA](#diffusion-token-merging) · [Diffusion comparisons](ob0-diffusion-dockq-summary.csv) · [C357 compared with the same build after disabling sparse attention and row/column fusion](ob0-dockq-c357-summary.csv) · [C365 antibody panel](#c365-antibody-panel) · [C365 follow-up on 28 targets](#c365-follow-up-on-28-targets)
 
 **C352 clears both historical checks in 8-bit. The 16-bit result remains uncertain.** Stock scored 0.52586 on average, compared with 0.52389 in 8-bit and 0.52067 in 16-bit. The 16-bit interval for the change extends to −0.02470, below the −0.02 limit. Out of 792 interface scores, 518 reached 0.23 on stock, 523 on 8-bit and 517 on 16-bit.
 
@@ -57,7 +57,7 @@ C342 restores two-bit trimming for eligible signed 8-bit trunk operations. Again
 
 ## Ranked DockQ against dense attention
 
-![Six paired estimates of the change in mean DockQ and the share of acceptable interfaces for 8-bit and 16-bit settings](ob0-dockq-vs-dense.png)
+![Seven paired estimates of the change in mean DockQ and the share of acceptable interfaces for 8-bit and 16-bit settings](ob0-dockq-vs-dense.png)
 
 **A nearly unchanged mean can hide a shift in the number of acceptable predictions.** At C374, 16-bit sparse attention changed mean DockQ by +0.0004 relative to dense. The share of interfaces reaching DockQ 0.23 fell by 1.77 percentage points. The 95% interval for that share change runs from −5.66 to +1.95 points. The 8-bit sparse setting at C370 had the largest measured mean loss, −0.0122 [−0.0245, −0.0012].
 
@@ -65,9 +65,24 @@ Each row compares the named setting with its same-precision dense control. Spars
 
 These checks isolate the effects of the options on 45 interfaces. The [comparison with stock](#change-from-december-8-stock) uses a different set of 85 complexes. The [length charts](../lengths/tracking/README.md) use single chains for timing and have no interface to score.
 
-[Download the six estimates and intervals](ob0-dockq-vs-dense.csv) · [Recompute from the sample scores](plot_dockq_checks.py)
+[Download the seven estimates and intervals](ob0-dockq-vs-dense.csv) · [Recompute from the sample scores](plot_dockq_checks.py)
 
 From the repository root, run `python3 benchmarks/plot_dockq_checks.py --check` to verify the table using only the standard library. Omit `--check` to regenerate the table and figure with Matplotlib.
+
+## C407 sparse attention in 8-bit
+
+**On 23 complexes, 8-bit sparse attention lowered mean DockQ by 0.00921 for the top pick and 0.01259 across all samples.** The intervals include zero and losses larger than 0.02. These changes compare `--spatt` with dense attention on the same build. They do not estimate the change from December 8 stock.
+
+| Selection | Dense | Sparse | Sparse minus dense | Paired 95% interval |
+|---|---:|---:|---:|---:|
+| Top pick per seed | 0.34462 | 0.33541 | −0.00921 | −0.02908 to +0.00622 |
+| All five samples | 0.34262 | 0.33002 | −0.01259 | −0.03221 to +0.00244 |
+
+The share of top-ranked interfaces reaching DockQ 0.23 changed little, from 48.55% to 48.37%. Two complexes account for much of the mean loss. On 8iqa, the top pick averaged 0.8965 with dense attention and 0.7237 with sparse attention. On 8bvf the corresponding means were 0.8013 and 0.7203. Both remain in the estimate. The [separate 8hfw follow-up](../BENCHMARK.md#fresh-seeds-on-8hfw) adds no observations to this panel.
+
+Claude ran OpenBind-0 on one GH200 with the [C407 sources](https://github.com/sokrypton/colabfold-cuda/tree/226d6232083d7c47b85c000a32e0388807caed7d/af3/src) (build k343, SHA-256 prefix `82063653c697733f`). Each setting used `--approx=2`, 10 recycles, five samples, 200 steps and seeds 3901–3912. Both used `AF3_FL_SP_TRACE=1`. Each setting ranked its own predictions. OpenStructure 2.9.3 scored the same 45 interfaces in all 2,760 predictions. The 23 complexes count equally, including cases with identical outputs.
+
+[Sample scores](ob0-c407-spatt8-samples.csv) · [By complex](ob0-c407-spatt8-targets.csv) · [Means and intervals](ob0-c407-spatt8-summary.csv) · [Acceptable shares](ob0-c407-spatt8-shares.csv) · [Reproduce the estimates](audit_c407.py)
 
 ## C374 sparse attention in 16-bit
 

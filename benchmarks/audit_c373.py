@@ -51,14 +51,14 @@ def comparisons(root):
     return compare(poses, interfaces, REPAIR, ("16bit_dense", "16bit_spatt"))
 
 
-def compare(poses, interfaces, candidate, controls):
+def compare(poses, interfaces, candidate, controls, *, seeds=SEEDS):
     """Give each target one vote in the matched 23-complex development panel."""
     targets = sorted(interfaces)
     by_target, summary = [], []
     for selection in panel.SELECTIONS:
         for control in controls:
             fields = dict(selection=selection, control=control, candidate=candidate)
-            data = {arm: {t: panel.summarize(poses, arm, t, selection, SEEDS) for t in targets}
+            data = {arm: {t: panel.summarize(poses, arm, t, selection, seeds) for t in targets}
                     for arm in (control, candidate)}
             changes = []
             for target in targets:
@@ -66,16 +66,16 @@ def compare(poses, interfaces, candidate, controls):
                 delta = [float(y - x) for x, y in zip(a.means, b.means)]
                 changes.append(delta)
                 by_target.append(dict(**fields, target=target, interfaces=len(interfaces[target]),
-                                      seeds=len(SEEDS), control_mean=fmean(a.means), candidate_mean=fmean(b.means),
+                                      seeds=len(seeds), control_mean=fmean(a.means), candidate_mean=fmean(b.means),
                                       change=fmean(delta), seeds_lower=sum(x < 0 for x in delta),
                                       seeds_higher=sum(x > 0 for x in delta)))
             means = list(map(fmean, changes))
             low, high = panel.interval(means)
             n = len(panel.SAMPLES) if selection == "all_five" else 1
             row = dict(**fields, targets=len(targets), interfaces=sum(map(len, interfaces.values())),
-                       seeds=len(SEEDS), poses_per_arm=n * len(targets) * len(SEEDS),
+                       seeds=len(seeds), poses_per_arm=n * len(targets) * len(seeds),
                        change=fmean(means), lower_95=low, upper_95=high,
-                       se_across_seeds=stdev(map(fmean, zip(*changes))) / math.sqrt(len(SEEDS)))
+                       se_across_seeds=stdev(map(fmean, zip(*changes))) / math.sqrt(len(seeds)))
             for name, arm in (("control", control), ("candidate", candidate)):
                 values = list(data[arm].values())
                 row[name + "_mean"] = fmean(fmean(t.means) for t in values)

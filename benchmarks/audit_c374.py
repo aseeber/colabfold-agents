@@ -33,18 +33,20 @@ def check_bonds(root, targets):
     panel.require(flagged == {"8oja": 3, "8q1k": 1}, "wrong C374 bond counts")
 
 
-def shares(poses, targets):
+def shares(poses, targets, *, seeds=repair.SEEDS, pairs=None):
     """Differences in percentage points. The unit of resampling is a whole target."""
     rows = []
-    pairs = [(DENSE, OWN), ("16bit_spatt", OWN), (DENSE, SCHEDULE), (OWN, SCHEDULE)]
+    if pairs is None:
+        pairs = [(DENSE, OWN), ("16bit_spatt", OWN), (DENSE, SCHEDULE), (OWN, SCHEDULE)]
+    arms = sorted({arm for pair in pairs for arm in pair})
     for choice in panel.SELECTIONS:
-        rates = {arm: [panel.summarize(poses, arm, t, choice, repair.SEEDS).share for t in targets]
-                 for arm in (DENSE, "16bit_spatt", OWN, SCHEDULE)}
+        rates = {arm: [panel.summarize(poses, arm, t, choice, seeds).share for t in targets]
+                 for arm in arms}
         for control, test in pairs:
             delta = [y - x for x, y in zip(rates[control], rates[test])]
             low, high = panel.interval(delta)
             rows.append(dict(selection=choice, control=control, candidate=test,
-                             targets=len(targets), seeds=len(repair.SEEDS),
+                             targets=len(targets), seeds=len(seeds),
                              control_pct=100 * fmean(rates[control]), candidate_pct=100 * fmean(rates[test]),
                              change_pp=100 * fmean(delta), lower_95_pp=100 * low, upper_95_pp=100 * high))
     return rows

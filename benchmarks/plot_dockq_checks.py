@@ -6,10 +6,11 @@ import math
 from statistics import fmean
 
 if __package__:
-    from . import audit_c374 as schedule
+    from . import audit_c407 as fresh
 else:
-    import audit_c374 as schedule
+    import audit_c407 as fresh
 
+schedule = fresh.schedule
 panel = schedule.panel
 repair = schedule.repair
 ROOT = panel.ROOT
@@ -19,6 +20,7 @@ NAME = "ob0-dockq-vs-dense"
 def samples():
     poses, interfaces = repair.load_panel(ROOT)
     additions = (
+        ("samples", fresh.ARMS, fresh.SEEDS, fresh.PREFIX),
         ("samples", (schedule.SCHEDULE,), repair.SEEDS, schedule.PREFIX),
         ("dockq-extra", ("8bit_dense", "8bit_spatt"), panel.EXTRA, "ob0-c370"),
     )
@@ -42,6 +44,7 @@ def comparisons():
     poses, targets = samples()
     choices = [
         ("C370", 8, "spatt", "8bit_spatt", panel.SEEDS + panel.EXTRA),
+        ("C407", 8, "spatt", fresh.ARMS[1], fresh.SEEDS),
         ("C370", 8, "toma", "8bit_toma", repair.SEEDS),
         ("C370", 16, "spatt", "16bit_spatt", repair.SEEDS),
         ("C373", 16, "spatt", schedule.OWN, repair.SEEDS),
@@ -69,21 +72,24 @@ def comparisons():
 
 
 def cross_check(row):
-    """Require agreement with the three independently published summaries."""
+    """Require agreement with the published per-release tables."""
     tag = row["release"].lower()
     old = tag == "c370"
-    name = "ob0-c370-current-summary.csv" if old else f"ob0-{tag}-spatt16-summary.csv"
+    bits = row["precision_bits"]
+    name = "ob0-c370-current-summary.csv" if old else f"ob0-{tag}-spatt{bits}-summary.csv"
     with (ROOT / name).open(newline="") as f:
         ref, = (r for r in csv.DictReader(f)
                 if r["selection"] == "rank_selected"
                 and r.get("panel", "all") == "all"
-                and int(r.get("precision_bits", 16)) == row["precision_bits"]
+                and int(r.get("precision_bits", bits)) == row["precision_bits"]
                 and r["control"] == ("dense" if old else row["control"])
                 and r["candidate"] == (row["option"] if old else row["candidate"]))
     for key in ("targets", "interfaces", "seeds", "candidate_mean", "change", "lower_95", "upper_95"):
         panel.require(math.isclose(float(ref[key]), row[key], abs_tol=5.1e-9), f"Mismatch at {tag} {key}")
     if not old:
-        with (ROOT / "ob0-c374-spatt16-shares.csv").open(newline="") as f:
+        # The C374 table includes the previous 16-bit schedule as a control.
+        source = "ob0-c374-spatt16" if tag in ("c373", "c374") else f"ob0-{tag}-spatt{bits}"
+        with (ROOT / f"{source}-shares.csv").open(newline="") as f:
             share, = (r for r in csv.DictReader(f)
                       if r["selection"] == row["selection"] and r["control"] == row["control"]
                       and r["candidate"] == row["candidate"])
@@ -119,7 +125,7 @@ def draw(rows):
 
     colors = {8: "#007665", 16: "#6537BD"}
     ink, sub, rule = "#102D43", "#456176", "#DFE8EC"
-    fig = plt.figure(figsize=(14, 6.65))
+    fig = plt.figure(figsize=(14, 7.15))
     plt.rcParams["axes.unicode_minus"] = False
 
     def label(x, y, text, size=12, color=sub, bold=False, align="left"):
@@ -154,7 +160,7 @@ def draw(rows):
         if i and r["precision_bits"] != rows[i-1]["precision_bits"]:
             line((y + ordinate(i-1)) / 2)
 
-    for left, extent, marks, suffix, places in ((.319, .029, (-.02, 0, .02), "", 4),
+    for left, extent, marks, suffix, places in ((.319, .033, (-.02, 0, .02), "", 4),
                                                  (.656, 6.4, (-5, 0, 5), "_pp", 2)):
         ax = fig.add_axes([left, bottom, .224, top - bottom])
         ax.set_facecolor("none")

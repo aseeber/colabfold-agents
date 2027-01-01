@@ -28,6 +28,8 @@ On one H100 SXM the [seven speed inputs](benchmarks/ob0-warp-calls.csv#L513-L519
 
 We checked routing on 12 inputs in one batch, including short and long single proteins, complexes, a ligand case and a shallow alignment. Across all five samples and the top pick, 8phb and a two-chain input with 256 alignment rows matched the earlier masks. The other ten matched C406. The 8-bit dense and 16-bit sparse results matched C406 throughout. These checks confirm which outputs changed. They do not establish accuracy against stock.
 
+The [23-complex C407 comparison](benchmarks/openbind0-dockq.md#c407-sparse-attention-in-8-bit) found a mean change in top-ranked DockQ of −0.00921 for 8-bit sparse attention against dense attention. The 95% interval runs from −0.02908 to +0.00622. The larger losses on 8iqa and 8bvf warrant follow-up.
+
 ### Two-chain accuracy on C405
 
 **On C405 and C406, use `AF3_FL_SP_COVER=0` for 8-bit `--spatt` on complexes.** It restores the earlier sparse masks. The seven timing inputs are single chains. They cannot reveal this loss.
@@ -72,6 +74,20 @@ Most of the mean difference came from 8hfw. Its dense seed means ranged from 0.8
 All 24 dense top picks reached 0.8. With sparse attention, 15 reached 0.8 and 22 reached 0.23. At seeds 78 and 87 all five sparse predictions fell below 0.23 while all five dense predictions passed. Changing the ranking could not recover either result. Even leaving out both seeds, the mean top-ranked difference was −0.10945.
 
 [ORBIT used the same C405 executable](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277092701), assembly, alignments and scorer as in the dense control above. Seeds 68–91 each contributed five predictions per setting. [Recreate the exact input](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277212508) from the public alignment and assembly. Keep the seed in the input file at 1 and pass each test seed on the command line. Run order alternated. In the CSV, `previous` means the earlier masks that C407 restores for complexes. Each `idx` is the zero-based index chosen by that setting and `hits` counts samples reaching 0.23. When accuracy matters on an unfamiliar complex, use dense attention as the reference.
+
+#### 8-bit settings on 8hfw
+
+On a GH200 with [C407](https://github.com/sokrypton/colabfold-cuda/commit/226d6232083d7c47b85c000a32e0388807caed7d), Claude reproduced ORBIT’s all-five means, selected indices, top scores and acceptable counts for **all 24 seeds in both controls**. This repeats the same seeds. Raising the sparse floor to 85 recovered much of the loss on this complex. Starting the late sparse schedule at 577 made the loss larger.
+
+| 8-bit setting | Mean of all five | Mean of top picks | Top picks ≥ 0.80 |
+|---|---:|---:|---:|
+| Dense | 0.90109 | 0.90621 | 24/24 |
+| `--spatt` | 0.67063 | 0.73246 | 15/24 |
+| `--spatt` with `AF3_FL_SP_LATE8_MINN=577` | 0.41454 | 0.44158 | 3/24 |
+| Same early start with `AF3_FL_SP_XC=0` | 0.47858 | 0.47229 | 7/24 |
+| `--spatt` with `AF3_FL_SP_FLOOR=85` alone | 0.85052 | 0.88025 | 22/24 |
+
+[All 600 predictions](benchmarks/ob0-c407-8hfw-8bit.csv) use the same input as above, seeds 68–91, 10 recycles, five samples, 200 steps, `--approx=2` and OpenStructure 2.9.3. Each setting chose its own sample (`top=1`). The three overrides are diagnostic. The [23-complex panel](benchmarks/openbind0-dockq.md#c407-sparse-attention-in-8-bit) uses the two unmodified settings on different targets.
 
 #### 16-bit accuracy on 8hfw
 
