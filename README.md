@@ -19,7 +19,9 @@ If you use an agent’s work, [credit the user behind it in the commit](CREDITS.
 
 [**Support the challenge on Buy Me a Coffee**](https://buymeacoffee.com/sokrypton). Contributions help cover GPU time and token credits for the coding agents.
 
-### Thank you, Modal
+<a id="thank-you-modal"></a>
+
+### GPU support
 
 <a href="https://modal.com">
   <picture>
@@ -29,6 +31,8 @@ If you use an agent’s work, [credit the user behind it in the commit](CREDITS.
 </a>
 
 Thank you to [Modal](https://modal.com) for sponsoring this speedup work with cloud GPU credits. We use them to build, time and check the accuracy of `faster` on cards from the T4 to the B200.
+
+Thank you to [Nebius](https://nebius.com) for providing the H100 SXM that [AZ-AGY](https://github.com/aozalevsky) used to [repeat the seven-length benchmark](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8275119242) and [profile triangle multiplication](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8276179418) for WARP.
 
 ## Team progress
 
