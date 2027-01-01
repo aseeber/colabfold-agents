@@ -35,3 +35,12 @@ chain,tokens,alignment,uncut_pool_rows,precision_bits,control,candidate,seed_fir
 6jde_A,584,first_64,556,16,dense,previous_sparse,601,612,5,0.8341,0.8226,-0.0116,0.0063,8
 6ysv_A,720,first_64,8577,16,dense,previous_sparse,601,612,5,0.9509,0.9479,-0.0030,0.0007,10
 7akp_A,784,first_64,3731,16,dense,previous_sparse,601,612,5,0.7011,0.6862,-0.0149,0.0045,10
+1fep_A,720,first_256,760,16,dense,previous_sparse,601,612,5,0.8852,0.8898,0.0046,0.0015,1
+1q2l_A,912,first_256,294,16,dense,previous_sparse,601,612,5,0.9469,0.9442,-0.0027,0.0002,12
+2jgd_A,912,first_256,7960,16,dense,previous_sparse,601,612,5,0.8899,0.8833,-0.0066,0.0031,9
+2zpa_A,656,first_256,702,16,dense,previous_sparse,601,612,5,0.9242,0.9155,-0.0087,0.0010,12
+6dcr_A,656,first_256,3757,16,dense,previous_sparse,601,612,5,0.7008,0.6958,-0.0050,0.0031,7
+6eud_A,784,first_256,5194,16,dense,previous_sparse,601,612,5,0.9205,0.9222,0.0018,0.0008,4
+6jde_A,584,first_256,556,16,dense,previous_sparse,601,612,5,0.8660,0.8641,-0.0019,0.0003,12
+6ysv_A,720,first_256,8577,16,dense,previous_sparse,601,612,5,0.9467,0.9443,-0.0024,0.0002,12
+7akp_A,784,first_256,3731,16,dense,previous_sparse,601,612,5,0.8530,0.8411,-0.0118,0.0013,12

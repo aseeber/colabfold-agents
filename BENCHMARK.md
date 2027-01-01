@@ -14,6 +14,14 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### Single-protein selector in C407
+
+For complexes, update to [C407](https://github.com/sokrypton/colabfold-cuda/commit/226d6232083d7c47b85c000a32e0388807caed7d). The 8-bit `--spatt` coverage rule now runs only on eligible single protein chains. The check for [shallow alignments](#alignment-depth-and-sparse-attention) comes first. Other complexes use the earlier sparse masks.
+
+On one H100 SXM the [seven speed inputs](benchmarks/ob0-warp-calls.csv#L513-L519) reached **3.881179×**. The two warm passes scored 3.88016× and 3.88231× separately. All 399 saved files matched C405. The other configurations retain their earlier timings.
+
+We checked routing on 12 inputs in one batch, including short and long single proteins, complexes, a ligand case and a shallow alignment. Across all five samples and the top pick, 8phb and a two-chain input with 256 alignment rows matched the earlier masks. The other ten matched C406. The 8-bit dense and 16-bit sparse results matched C406 throughout. These checks confirm which outputs changed. They do not establish accuracy against stock.
+
 ### Two-chain accuracy on C405
 
 **On C405 and C406, use `AF3_FL_SP_COVER=0` for 8-bit `--spatt` on complexes.** It restores the earlier sparse masks. The seven timing inputs are single chains. They cannot reveal this loss.
@@ -43,12 +51,13 @@ Both arms used 8-bit OpenBind-0 with `--approx=2 --spatt`, 1,024 effective align
 | Original | 8-bit | C405 sparse vs previous sparse | −0.0029 | 8 of 9 |
 | First 64 rows | 8-bit | Previous sparse vs dense | −0.0227 | 9 of 9 |
 | First 64 rows | 16-bit | Previous sparse vs dense | −0.0106 | 8 of 9 |
+| First 256 rows | 16-bit | Previous sparse vs dense | −0.0036 | 7 of 9 |
 
-At full input depth, the largest drops against dense were 0.0154 on 1fep and 0.0105 on 2jgd. On the first 256 rows the 8-bit average was −0.0075. We chose the 256-row cutoff from the 8-bit comparison. The 16-bit check covered 64 rows only.
+At full input depth, the largest drops against dense were 0.0154 on 1fep and 0.0105 on 2jgd. On the first 256 rows the 8-bit average was −0.0075. We chose the 256-row cutoff from the 8-bit comparison. At the same depth in 16-bit, the largest drop was 0.0118 on 7akp. All 12 seed means were lower there.
 
 [Per-chain results and seed variation](benchmarks/ob0-spatt-support.csv) · [8-bit checks at 64 and 256 rows](benchmarks/ob0-covered-depth.csv)
 
-These GH200 checks used one research build per comparison, OpenBind-0 at level 2, seeds 601–612, ten recycles, 200 diffusion steps and all five samples per seed. Fable checked that the 25/30 setting produced the same output bytes as C405 on all nine original inputs at seed 601. The original alignments contained 294–8,577 rows before the normal per-pass draw. The short versions kept the query. The paired changes and standard errors use the seed means before rounding. The single-chain checks measure local geometry. See [8phb below](#first-results-with-separate-switches) for an interface measurement and [FoldBench](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench) for the evaluation against stock.
+These GH200 checks used one research build per comparison, OpenBind-0 at level 2, seeds 601–612, ten recycles, 200 diffusion steps and all five samples per seed. Fable checked that the 25/30 setting produced the same output bytes as C405 on all nine original inputs at seed 601. The original alignments contained 294–8,577 rows before the normal per-pass draw. The short versions kept the query. For the 16-bit check at 256 rows, Claude disabled the depth check in both arms to isolate the masks. We computed paired changes and standard errors from five-sample seed means, recorded to five decimal places for that check. The single-chain checks measure local geometry. See [8phb below](#first-results-with-separate-switches) for an interface measurement and [FoldBench](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench) for the evaluation against stock.
 
 The first fallback prints a warning that the program cannot verify alignment support. For a diagnostic comparison on the same build, `AF3_SPATT_MIN_ROWS=0` disables only this fallback. The 8-bit 25/30 selector has its own eligibility checks. `AF3_FL_SP_COVER=0` restores the previous sparse masks where that selector would have run. Leave both variables unset for speed measurements.
 
