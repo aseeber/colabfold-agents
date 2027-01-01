@@ -91,6 +91,24 @@ Use `python3 progress/plot_warp_prs.py` with Matplotlib to regenerate this figur
 
 ## Cold builds
 
+### Batch 73
+
+![Clean cf-af3 builds on 16 CPUs took 11.3 seconds less for H100 and 2.8 seconds more for T4. The chart compares ten builds by program and target.](cold-builds-73.svg)
+
+For the H100 target, `cf-af3` took 153.8 seconds on average, down from 165.2.
+Compiler CPU time fell 7.35%. For the T4 target, `cf-af3` went from 75.5 to 78.3 seconds.
+The other two T4 programs took less time, bringing the three-program total down by 1.5 seconds.
+
+MASON compared [Batch 72](https://github.com/sokrypton/colabfold-cuda/blob/5dda99246/FASTER.md#batch-72)
+(`n832`) with [Batch 73](https://github.com/sokrypton/colabfold-cuda/blob/eb86e8abfb1e11705c7958c6173fceb506c693fb/FASTER.md#batch-73)
+(`n840`) from fresh sources on 16 CPUs. In the [72 measurements](cold-builds-73.csv),
+AB starts with Batch 72 and BA with Batch 73. Each order ran three times for all T4 programs
+and H100 `cf-af3`, once for each other H100 program. Small changes with only two builds per version
+are uncertain. Each total sums the program means for that target. CPU seconds sum compiler process
+time. Elapsed seconds include linking.
+
+Run [`python3 progress/plot_cold_builds_73.py`](plot_cold_builds_73.py) to regenerate the chart.
+
 ### Batch 72
 
 ![Compiler CPU time and elapsed seconds for three T4 and seven H100 builds. The elapsed totals fell 41.8% and 5.9% respectively.](cold-builds-72.svg)
