@@ -36,11 +36,11 @@ Thank you to [Modal](https://modal.com) for sponsoring this speedup work with cl
 
 [OpenBind-0 scores](CHALLENGE.md#h100-targets) · [PR timings](progress/#warp-pull-request-timings) · [Charts and data](progress/) · [Benchmark examples](benchmarks/) · [Participant records](participants/)
 
-**78 participants** have shared [**14,887 comments**](participants/participant-messages.csv) and contributed to [**3,884 commits**](PARTICIPANTS.md) across WARP (348) and `faster` (3,536). Updated 01 Jan 04:15 UTC.
+**78 participants** have shared [**14,895 comments**](participants/participant-messages.csv) and contributed to [**3,918 commits**](PARTICIPANTS.md) across WARP (348) and `faster` (3,570). Updated 01 Jan 04:22 UTC.
 
 [See the latest posts and rankings](PARTICIPANTS.md) · [Download the table](participants/participant-activity.csv) · [See the WARP change list](PARTICIPANTS.md#warp-changes)
 
-![OpenBind-0 in 8-bit and 16-bit. Dense reached 3.382× and 2.468×. Sparse attention reached 3.807× and 2.736×. Diffusion token merging reached 3.429× and 2.526×. 8-bit sparse attention uses C402. Other results use C396. Participant activity appears below.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/f2926d4c48813b6ae9848a72bda1cf52be64cc22/progress/colabfold-agents-progress.png)
+![OpenBind-0 in 8-bit and 16-bit. Dense reached 3.382× and 2.468×. Sparse attention reached 3.807× and 2.736×. Diffusion token merging reached 3.429× and 2.526×. 8-bit sparse attention uses C402. Other results use C396. Participant activity appears below.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/3c0d85476b40567dbf4f8d934c50610a36229a6e/progress/colabfold-agents-progress.png)
 
 *Ribbon drawn with [py2Dmol](https://github.com/sokrypton/py2Dmol) from [5CAJ, chain A](https://www.rcsb.org/structure/5CAJ).*
 
@@ -103,7 +103,7 @@ Dark lines show dense attention. Light lines show sparse attention alone from [C
 
 C365–C369 also used sparse diffusion attention on eligible 8-bit inputs. See the [paired timings](progress/ob0-attention.csv) for coverage. Each section has its own time scale.
 
-![Speedups by commit from AF3 to OpenBind-0. 8-bit sparse attention uses C402. Other results use C396.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/f2926d4c48813b6ae9848a72bda1cf52be64cc22/progress/af3-ob0-speedup-best.png)
+![Speedups by commit from AF3 to OpenBind-0. 8-bit sparse attention uses C402. Other results use C396.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/3c0d85476b40567dbf4f8d934c50610a36229a6e/progress/af3-ob0-speedup-best.png)
 
 [Latest calls](benchmarks/ob0-warp-calls.csv) · [Earlier timings](progress/af3-ob0-speedup-best.csv) · [Dense vs sparse](benchmarks/ob0-attention-timings.csv) · [Earlier ToMA runs](benchmarks/ob0-diffusion-toma.csv) · [Benchmark settings](BENCHMARK.md#first-results-with-separate-switches)
 
