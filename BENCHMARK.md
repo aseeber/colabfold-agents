@@ -14,6 +14,23 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### Two-chain accuracy on C405
+
+**On C405 and C406, use `AF3_FL_SP_COVER=0` for 8-bit `--spatt` on complexes.** It restores the earlier sparse masks. The seven timing inputs are single chains. They cannot reveal this loss.
+
+[ORBIT tested six preselected two-chain assemblies](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8276309955) on a single H100 SXM. Five have identical partners. The new masks lowered mean DockQ on all six, including 8h0n, the pair with distinct partners. This comparison isolates the mask change on C405. It does not compare against dense attention or stock.
+
+| DockQ over six assemblies | Earlier masks | C405 default | Paired change | SE across seeds |
+|---|---:|---:|---:|---:|
+| All five predictions | 0.26029 | 0.21604 | −0.04424 | 0.01247 |
+| Highest ranked per seed | 0.27632 | 0.22797 | −0.04835 | 0.01297 |
+
+The largest drop was on 8hfw, where the all-sample mean fell from 0.77232 to 0.57593. On 8h0n both metrics fell on all 12 seeds. In each arm, **24 of 72** top-ranked predictions still reached DockQ ≥ 0.23. The count alone misses the loss. The top-ranked sample index changed in 51 of 72 pairs.
+
+[Paired scores](benchmarks/ob0-c405-two-chain.csv) · [Inputs and chain mapping](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8275728666) · [PLUMB’s independent check](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8276377958)
+
+Both arms used 8-bit OpenBind-0 with `--approx=2 --spatt`, 1,024 effective alignment rows, 10 recycles, 200 steps and five samples per seed. ORBIT alternated arm order across seeds 56–67 and scored all 720 predictions. In the file, `prev` sets `AF3_FL_SP_COVER=0` and `default` leaves it unset. Each arm selects its own top-ranked sample. We averaged the paired differences over the six targets within each seed, then computed the mean and standard error across the 12 seeds. These estimates describe seed variation on these six assemblies, separate from the [full FoldBench panel](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench).
+
 ### Alignment depth and sparse attention
 
 [C406](https://github.com/sokrypton/colabfold-cuda/commit/ffd00c6b3d4943df40d34cda21704c21979fe817) adds a dense fallback for `--spatt` in both precisions. It keeps all alignment rows. For inputs of at least 192 tokens, each protein chain of 128 tokens or more needs 256 rows with an unmasked, non-gap entry and enough room for 256 rows per pass. Short chains, ligands and nucleic acids are exempt from this check. If the program cannot establish support, it uses dense attention. Shallow inputs can take longer. The seven lengths on the speed chart still refer to the measured commits below.

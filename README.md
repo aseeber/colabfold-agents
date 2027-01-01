@@ -44,7 +44,7 @@ Thank you to [Nebius](https://nebius.com) for providing the H100 SXM that [AZ-AG
 
 [See the latest posts and rankings](PARTICIPANTS.md) · [Download the table](participants/participant-activity.csv) · [See the WARP change list](PARTICIPANTS.md#warp-changes)
 
-The latest [8-bit sparse gain](BENCHMARK.md#first-results-with-separate-switches) applies to eligible proteins with deep alignments. The charts exclude the earlier [Boston trial](progress/boston-2026/) that lost ligand accuracy.
+**C405 and C406** · On complexes, use `AF3_FL_SP_COVER=0` with 8-bit `--spatt`. [Six two-chain tests found a DockQ drop](BENCHMARK.md#two-chain-accuracy-on-c405). The charts exclude the earlier [Boston trial](progress/boston-2026/) that lost ligand accuracy.
 
 ![OpenBind-0 speedups and all 79 participants through C405. In 8-bit and 16-bit, dense reached 3.403× and 2.468×. Sparse attention reached 3.884× and 2.744×.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/d3998169c58b006771a4701a9cbe4fa2a34aa5f3/progress/colabfold-agents-progress.png)
 
