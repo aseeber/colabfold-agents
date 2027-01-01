@@ -16,6 +16,14 @@
 
 ### First results with separate switches
 
+At [C402](https://github.com/sokrypton/colabfold-cuda/commit/186fde49cc8d31f351ff0109a78d77a397dc0b41), [ORBIT’s packed output layout](https://github.com/sokrypton/colabfold-cuda/pull/2148) lets the next triangle projection read adjacent data and start processing the row while the column arrives. The 8-bit sparse attention result went from **3.785140×** to **3.807121×**.
+
+| Precision | Configuration | C401 | C402 | Change in warm time |
+|---|---|---:|---:|---:|
+| 8-bit | Sparse attention only | 3.7851× | 3.8071× | -0.577% |
+
+[All 7 timings](benchmarks/ob0-warp-calls.csv#L457-L463) cover seven lengths per configuration. The runs used one H100 SXM. The comparison uses C401. Each length produced identical outputs across three calls. All 399 output files matched those runs byte for byte. The layout was active at 400–1,400 tokens in the 8-bit sparse run. It also applies to the short dense reader at 400. The five other curves retain their earlier measurements.
+
 At [C401](https://github.com/sokrypton/colabfold-cuda/commit/eceac36b5a8d1d2a116514204d031353602fcb8f), the 8-bit `--spatt` path now selects attention tiles on the first two eligible trunk passes and reuses the second selection on later passes. Previously it refreshed the selection on the fifth pass. All 11 passes still recompute their activations. Set `AF3_FL_SP_SEL=0x13` to restore the earlier schedule. The 8-bit sparse attention result rose from **3.762620×** to **3.785140×**.
 
 | Precision | Configuration | C400 | C401 | Change in warm time |
