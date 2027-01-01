@@ -166,6 +166,10 @@ AF3_FL_SP_THR=60 AF3_FL_SP_NR_LAST=2 AF3_FL_SP_THR_LAST=60
 
 Run each setting in a fresh process. On C408, `AF3_FL_SP_LATE8=0` disables both [the block schedule and its linked cross-chain weighting](https://github.com/sokrypton/colabfold-cuda/blob/68f56348d0c048483485e076c39653b63bc494ea/af3/src/flash90.cuh#L3803-L3855). The six settings also [turn off sparse triangle attention at 577–768 tokens](https://github.com/sokrypton/colabfold-cuda/blob/68f56348d0c048483485e076c39653b63bc494ea/af3/src/common.cuh#L619-L622) with the other defaults. Both test cases are longer. The seed 4001 traces recorded 520 sparse calls on 8iqa (976 tokens) and 8bvf (900 tokens). Neither check changes the speed charts or the stock comparison.
 
+### What held up across 23 complexes?
+
+The [12-seed follow-up](benchmarks/ob0-mask-trials/README.md#multi-chain-complexes) found that disabling the late schedule alone helped less than the full `s2` settings. With `s2`, mean DockQ across all samples was 0.00021 below dense. For the top pick the difference was −0.00360, with a 95% interval of −0.02016 to +0.01028. 8iqa still lost 0.09405 across all samples. The [single-protein timing comparison](benchmarks/ob0-mask-trials/README.md#single-proteins) tests a different change.
+
 ### Feature seeds and fold seeds
 
 **With a JSON job, the spelling of the seed flag can change the input.** The feature seed rotates and translates the reference coordinates supplied to the model. The fold seed controls sampling during inference. The experimental structure used to score DockQ stays the same.

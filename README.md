@@ -42,7 +42,7 @@ The ESMFold2 models cover 200–1,000 tokens and use an estimate of five samples
 
 For mean DockQ on FoldBench, PLUMB compares with the 16-bit default. The 95% interval for the change must stay above −0.02. Pale bars indicate a miss and hatching indicates an unscored setting. Mol-1 in 16-bit missed the limit on December 24 (−0.012, interval −0.028 to −0.001). A later two-seed check passed (+0.004, −0.003 to +0.012).
 
-[Cold build times](progress/README.md#cold-builds) compare seven programs on 16 CPUs across Batch 69 and the Batch 70 candidate.
+[MASON’s Batch 72 build tests](progress/README.md#batch-72) used 16 CPUs. A clean `cf-af3` build fell from 177 to 88 seconds for T4 and from 172.5 to 160.5 seconds for H100.
 
 </details>
 

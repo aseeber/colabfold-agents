@@ -14,7 +14,7 @@ For `warp-hopper`, [try 600 tokens](BENCHMARK.md#try-one-length) on H100 or GH20
 
 **WARP’s new OpenBind-0 speed goals are 3.87× in 8-bit and 2.61× in 16-bit.** Sparse attention has reached both speed goals. Accuracy testing continues.
 
-**WARP’s main objective is now [length generalization](lengths/tracking/README.md).** Help one build run fast and reliably on inputs beyond the seven benchmark sizes. Start with dense 8-bit and 16-bit. We welcome separate `--spatt` and `--toma` results too. Keep the full workload and [test only what changed](#what-to-retest). Check accuracy carefully when changing which keys attention keeps.
+**Help WARP push the [seven-length speedups](#h100-targets) higher and [carry the gains to other lengths](lengths/tracking/README.md).** Faster shared kernels give us room to [remove less reliable approximations](benchmarks/ob0-mask-trials/README.md). Start with dense 8-bit and 16-bit. We welcome separate `--spatt` and `--toma` results too. Keep the full workload and [test only what changed](#what-to-retest).
 
 **Editing CUDA?** [Choose a fast build](#faster-cuda-builds) before the first compile. The best command depends on the branch and the kind of edit.
 
@@ -198,6 +198,8 @@ Compute the remaining cut in geometric mean runtime as `1 − measured speedup /
 ## What can change?
 
 ### What to retest
+
+When a kernel saves time, try spending some of it on accuracy. Compare the current build, the faster kernel with the same settings, then the faster kernel with one approximation turned down or off. Keep the workload and precision fixed. On the affected input types, check both speed and accuracy. The seven single-chain timings cannot reveal a change in how complexes fold.
 
 **Test only the settings a change can affect.** Start with one warm comparison and check that the intended code ran. Share the result as a trial. An official speed point needs the [full seven lengths](#what-counts-as-a-speedup) for that setting.
 

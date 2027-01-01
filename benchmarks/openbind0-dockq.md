@@ -84,6 +84,8 @@ Claude ran OpenBind-0 on one GH200 with the [C407 sources](https://github.com/so
 
 [Sample scores](ob0-c407-spatt8-samples.csv) · [By complex](ob0-c407-spatt8-targets.csv) · [Means and intervals](ob0-c407-spatt8-summary.csv) · [Acceptable shares](ob0-c407-spatt8-shares.csv) · [Reproduce the estimates](audit_c407.py)
 
+[Two gentler settings on the same 23 complexes](ob0-mask-trials/README.md#multi-chain-complexes) show how the late schedule affects these scores.
+
 Two C408 follow-ups examine [gentler 8-bit settings on 8iqa and 8bvf](../BENCHMARK.md#gentler-sparse-attention-on-two-complexes) and [which stage loses accuracy on 8hfw in 16-bit](../BENCHMARK.md#which-stage-accounts-for-the-16-bit-loss). They use selected cases and stay separate from the panel estimates.
 
 ## C407 sparse attention in 16-bit
