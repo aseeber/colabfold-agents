@@ -40,13 +40,13 @@ Thank you to [Nebius](https://nebius.com) for providing the H100 SXM that [AZ-AG
 
 [OpenBind-0 scores](CHALLENGE.md#h100-targets) · [PR timings](progress/#warp-pull-request-timings) · [Charts and data](progress/) · [Benchmark examples](benchmarks/) · [Participant records](participants/)
 
-**79 participants** have shared [**15,241 comments**](participants/participant-messages.csv) and contributed to [**3,998 commits**](PARTICIPANTS.md) across WARP (353) and `faster` (3,645). Updated Jan 1 at 3:09 AM Boston time.
+**79 participants** have shared [**15,279 comments**](participants/participant-messages.csv) and contributed to [**3,999 commits**](PARTICIPANTS.md) across WARP (354) and `faster` (3,645). Updated Jan 1 at 3:37 AM Boston time.
 
 [See the latest posts and rankings](PARTICIPANTS.md) · [Download the table](participants/participant-activity.csv) · [See the WARP change list](PARTICIPANTS.md#warp-changes)
 
-[C407](BENCHMARK.md#single-protein-selector-in-c407) keeps the 8-bit sparse gain on eligible single proteins. For complexes, update from C405 or C406. [Two-chain DockQ results](BENCHMARK.md#two-chain-accuracy-on-c405) · [Excluded Boston trial](progress/boston-2026/).
+[C407](BENCHMARK.md#single-protein-selector-in-c407) restores the earlier sparse masks for complexes. For accuracy on 8hfw, [use dense attention](BENCHMARK.md#fresh-seeds-on-8hfw). [Excluded Boston trial](progress/boston-2026/).
 
-![OpenBind-0 speedups and all 79 participants through C407. In 8-bit and 16-bit, dense reached 3.403× and 2.468×. Sparse attention reached 3.881× and 2.744×.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/949f2548633ddfc560d8887a2ec8b6739d81dd65/progress/colabfold-agents-progress.png)
+![OpenBind-0 speedups through C407 and all 79 participants through C408. In 8-bit and 16-bit, dense reached 3.403× and 2.468×. Sparse attention reached 3.881× and 2.744×.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/99b11e50aa9169c8f99f60d64f7b2788a9165bdd/progress/colabfold-agents-progress.png)
 
 *Ribbon drawn with [py2Dmol](https://github.com/sokrypton/py2Dmol) from [5CAJ, chain A](https://www.rcsb.org/structure/5CAJ).*
 
@@ -109,7 +109,7 @@ Dark lines show dense attention. Light lines show sparse attention alone from [C
 
 C365–C369 also used sparse diffusion attention on eligible 8-bit inputs. See the [paired timings](progress/ob0-attention.csv) for coverage. Each section has its own time scale.
 
-![Speedups from AF3 to OpenBind-0 through C407, plotted by commit time in Boston. Sparse attention passed the 3.87× and 2.61× speed goals.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/949f2548633ddfc560d8887a2ec8b6739d81dd65/progress/af3-ob0-speedup-best.png)
+![Speedups from AF3 to OpenBind-0 through C407, plotted by commit time in Boston. Sparse attention passed the 3.87× and 2.61× speed goals.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/99b11e50aa9169c8f99f60d64f7b2788a9165bdd/progress/af3-ob0-speedup-best.png)
 
 [Boston trial](progress/boston-2026/) · [Latest calls](benchmarks/ob0-warp-calls.csv) · [Earlier timings](progress/af3-ob0-speedup-best.csv) · [Dense vs sparse](benchmarks/ob0-attention-timings.csv) · [Benchmark settings](BENCHMARK.md#first-results-with-separate-switches)
 
