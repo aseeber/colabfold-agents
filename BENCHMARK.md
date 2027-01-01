@@ -115,6 +115,42 @@ WARP used [ORBIT’s input](https://github.com/sokrypton/colabfold-agents/issues
 
 [All 480 predictions](benchmarks/ob0-c408-8hfw-16bit.csv) include each run’s own selection (`top=1`) and the model chains matched to reference A and B, in order. We converted the PDB coordinates to mmCIF without changing their values, then scored with [the pinned kit](https://github.com/sokrypton/colabfold-agents-foldbench/tree/bbc9b26615546e906b112d3a6d6d9c55b0b78864), FoldBench 4273f68 and OpenStructure 2.8.0. This follow-up on one selected complex is separate from the panel and speed results.
 
+#### Which stage accounts for the 16-bit loss?
+
+[ORBIT tested the same complex on an H100 SXM](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8278124111). With the [feature seed](#feature-seeds-and-fold-seeds) **fixed at 20260831**, most of the loss appeared when only the Pairformer used sparse triangle attention. Keeping all ten tiles in the logged masks brought mean DockQ within 0.00030 of dense. The 120 output files for this setting all differed from their dense counterparts.
+
+| 16-bit attention on 8hfw | Mean of five | Top pick | Top picks ≥0.80 |
+|---|---:|---:|---:|
+| Dense | 0.84334 | 0.84142 | 18/24 |
+| Sparse | 0.64573 | 0.63592 | 2/24 |
+| Sparse only in the Pairformer (`AF3_FL_SP_WHERE=1`) | 0.70721 | 0.69217 | 6/24 |
+| Sparse only in MSA pair updates (`AF3_FL_SP_WHERE=2`) | 0.78098 | 0.78096 | 15/24 |
+| Sparse with `AF3_FL_SP_FLOOR=100` | 0.84304 | 0.84279 | 18/24 |
+
+[Scores by seed](benchmarks/ob0-c408-8hfw-fixed-16bit.csv) cover C408, five settings, fold seeds 68–91 and five samples each. ORBIT rotated the run order and used each setting’s own ranking. Compare rows within this table. The previous table varies the feature seed. The result points to dropped tiles as a cause on this input. These runs did not measure the speed cost of keeping them.
+
+### Gentler sparse attention on two complexes
+
+**One setting recovered most of the loss on 8iqa and all of it on 8bvf by mean DockQ.** With `AF3_FL_SP_LATE8=0`, the average of the five samples improved over ordinary 8-bit `--spatt` on all 12 target–seed pairs. On 8iqa, four of six top picks reached 0.80 with either adjustment, compared with five for dense and two for ordinary sparse attention. The two adjustments each recovered a different one of seeds 4001 and 4002.
+
+| 8-bit setting | 8iqa mean of five | 8iqa top pick | 8bvf mean of five | 8bvf top pick |
+|---|---:|---:|---:|---:|
+| Dense | 0.8311 | 0.8240 | 0.8272 | 0.8322 |
+| Sparse | 0.6225 | 0.6342 | 0.7057 | 0.6443 |
+| Sparse with `s2` | 0.7724 | 0.7730 | 0.8324 | 0.8305 |
+| Sparse with only `AF3_FL_SP_LATE8=0` | 0.7770 | 0.7667 | 0.8315 | 0.8240 |
+
+[AZ-AGY ran the first three settings](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8278049990) and [added the single change](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8278136288) on one Nebius H100 SXM. [Scores by seed](benchmarks/ob0-c408-complex-8bit.csv) cover C408, OpenBind-0, `--approx=2`, 10 recycles, 200 steps and five samples per fold seed from 4001 through 4006. All settings used [the same kit](https://github.com/sokrypton/colabfold-agents-foldbench/tree/f3145ebf253d957f13e17c3969aee02370af8948), the reference pair, fixed feature seed 20260831 and independent ranking. The two complexes were selected after earlier losses. These results cannot estimate the effect across the full panel.
+
+[SanggeunParrk’s `s2` settings](https://github.com/sokrypton/colabfold-cuda/issues/1389#issuecomment-8277668717) add the following environment variables to `--spatt`.
+
+```text
+AF3_FL_SP_8_600=0 AF3_FL_SP_LATE8=0 AF3_FL_SP_FLOOR=70
+AF3_FL_SP_THR=60 AF3_FL_SP_NR_LAST=2 AF3_FL_SP_THR_LAST=60
+```
+
+Run each setting in a fresh process. On C408, `AF3_FL_SP_LATE8=0` disables both [the block schedule and its linked cross-chain weighting](https://github.com/sokrypton/colabfold-cuda/blob/68f56348d0c048483485e076c39653b63bc494ea/af3/src/flash90.cuh#L3803-L3855). The six settings also [turn off sparse triangle attention at 577–768 tokens](https://github.com/sokrypton/colabfold-cuda/blob/68f56348d0c048483485e076c39653b63bc494ea/af3/src/common.cuh#L619-L622) with the other defaults. Both test cases are longer. The seed 4001 traces recorded 520 sparse calls on 8iqa (976 tokens) and 8bvf (900 tokens). Neither check changes the speed charts or the stock comparison.
+
 ### Feature seeds and fold seeds
 
 **With a JSON job, the spelling of the seed flag can change the input.** The feature seed rotates and translates the reference coordinates supplied to the model. The fold seed controls sampling during inference. The experimental structure used to score DockQ stays the same.

@@ -84,6 +84,8 @@ Claude ran OpenBind-0 on one GH200 with the [C407 sources](https://github.com/so
 
 [Sample scores](ob0-c407-spatt8-samples.csv) · [By complex](ob0-c407-spatt8-targets.csv) · [Means and intervals](ob0-c407-spatt8-summary.csv) · [Acceptable shares](ob0-c407-spatt8-shares.csv) · [Reproduce the estimates](audit_c407.py)
 
+Two C408 follow-ups examine [gentler 8-bit settings on 8iqa and 8bvf](../BENCHMARK.md#gentler-sparse-attention-on-two-complexes) and [which stage loses accuracy on 8hfw in 16-bit](../BENCHMARK.md#which-stage-accounts-for-the-16-bit-loss). They use selected cases and stay separate from the panel estimates.
+
 ## C374 sparse attention in 16-bit
 
 **The top-ranked DockQ mean was close to dense attention, but the share of acceptable interfaces fell by 1.77 percentage points.** The interval for that share allows a loss of 5.66 points. These results compare [C374](https://github.com/sokrypton/colabfold-cuda/commit/15d4b0942a6960c94b72476fabf3a9ac0301e808) with two development controls. [Challenge validation](../CHALLENGE.md#how-to-read-the-two-scores) uses the top-ranked prediction per seed against December 8 stock. The most recent stock comparison here remains [C352](#change-from-december-8-stock).
