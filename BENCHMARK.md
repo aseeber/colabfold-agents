@@ -14,6 +14,27 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### Alignment depth and sparse attention
+
+[C406](https://github.com/sokrypton/colabfold-cuda/commit/ffd00c6b3d4943df40d34cda21704c21979fe817) adds a dense fallback for `--spatt` in both precisions. It keeps all alignment rows. For inputs of at least 192 tokens, each protein chain of 128 tokens or more needs 256 rows with an unmasked, non-gap entry and enough room for 256 rows per pass. Short chains, ligands and nucleic acids are exempt from this check. If the program cannot establish support, it uses dense attention. Shallow inputs can take longer. The seven lengths on the speed chart still refer to the measured commits below.
+
+**What prompted the change?** Fable compared the same nine individual proteins using the original alignments and shorter versions. The table shows the mean change in Cα lDDT against the crystal structure, averaged equally over chains. Negative values favor the control.
+
+| Alignment | Precision | Candidate vs control | Mean change | Chains with a lower mean |
+|---|---|---|---:|---:|
+| Original | 8-bit | C405 sparse vs dense | −0.0062 | 9 of 9 |
+| Original | 8-bit | C405 sparse vs previous sparse | −0.0029 | 8 of 9 |
+| First 64 rows | 8-bit | Previous sparse vs dense | −0.0227 | 9 of 9 |
+| First 64 rows | 16-bit | Previous sparse vs dense | −0.0106 | 8 of 9 |
+
+At full input depth, the largest drops against dense were 0.0154 on 1fep and 0.0105 on 2jgd. On the first 256 rows the 8-bit average was −0.0075. We chose the 256-row cutoff from the 8-bit comparison. The 16-bit check covered 64 rows only.
+
+[Per-chain results and seed variation](benchmarks/ob0-spatt-support.csv) · [8-bit checks at 64 and 256 rows](benchmarks/ob0-covered-depth.csv)
+
+These GH200 checks used one research build per comparison, OpenBind-0 at level 2, seeds 601–612, ten recycles, 200 diffusion steps and all five samples per seed. Fable checked that the 25/30 setting produced the same output bytes as C405 on all nine original inputs at seed 601. The original alignments contained 294–8,577 rows before the normal per-pass draw. The short versions kept the query. The paired changes and standard errors use the seed means before rounding. The single-chain checks measure local geometry. See [8phb below](#first-results-with-separate-switches) for an interface measurement and [FoldBench](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench) for the evaluation against stock.
+
+The first fallback prints a warning that the program cannot verify alignment support. For a diagnostic comparison on the same build, `AF3_SPATT_MIN_ROWS=0` disables only this fallback. The 8-bit 25/30 selector has its own eligibility checks. `AF3_FL_SP_COVER=0` restores the previous sparse masks where that selector would have run. Leave both variables unset for speed measurements.
+
 ### First results with separate switches
 
 In [C405](https://github.com/sokrypton/colabfold-cuda/commit/a1156280ef363130b82650178f63895c0811bbbc), WARP combined [ORBIT’s coverage test](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8272639418) for sparse triangle attention with GENIE’s [overlapped diffusion loads](https://github.com/sokrypton/colabfold-cuda/pull/2176) and [double buffering](https://github.com/sokrypton/colabfold-cuda/pull/2197) for the triangle projection. The 8-bit sparse attention speedup moved from **3.821960×** to **3.883866×**.
@@ -28,7 +49,7 @@ In [C405](https://github.com/sokrypton/colabfold-cuda/commit/a1156280ef363130b82
 
 **When the extra speed applies.** The 8-bit sparse selector can stop at two full key tiles when they cover at least 30% of the estimated attention for every query tile they represent. With three or more key tiles the minimum is 25%. The selector checks both halves of a shared tile. It keeps the first two blocks on the previous rule. No input rows, recycles, steps or samples were removed.
 
-The new rule applies only to eligible 8-bit sparse jobs with 577–2,048 tokens, one or two chains, at least 128 tokens per chain, capacity for 256 alignment rows per pass and at least 256 occupied rows per chain in the input pool. Unknown support, short partners, three or more chains and sparse jobs outside this range keep the earlier masks. Multi-chain jobs that subsample without the slot draw keep them too. To compare on the same binary, set `AF3_FL_SP_COVER=0` for the prior masks or `AF3_FL_SP_COVER_TRACE=1` to check activation. The speed table uses neither override.
+In C405 this rule applies only to eligible 8-bit sparse jobs with 577–2,048 tokens, one or two chains, at least 128 tokens per chain, capacity for 256 alignment rows per pass and at least 256 occupied rows per chain in the input pool. In this version, unknown support, short partners, three or more chains and inputs outside this range keep the earlier masks. [C406](#alignment-depth-and-sparse-attention) changes the shallow-input fallback. Multi-chain jobs that subsample without the slot draw keep them too. To compare on the same binary, set `AF3_FL_SP_COVER=0` for the prior masks or `AF3_FL_SP_COVER_TRACE=1` to check activation. The speed table uses neither override.
 
 **Accuracy checks on development builds.** On [nine individual proteins](benchmarks/ob0-covered-depth.csv) with 256 alignment rows, mean chain lDDT fell by **0.0075 versus dense**. The previous sparse selector accounted for 0.0044 of that drop and the new rule for another 0.0031. At 64 rows the previous masks already lost 0.0227 versus dense. Forcing the new rule there cost a further 0.0178, so C405 keeps the previous masks at that depth. We recommend dense attention on shallow inputs. The table uses the first 64 or 256 alignment entries, including the query, 12 seeds (601–612) and five samples per seed. The forced 64-row result is diagnostic only.
 
