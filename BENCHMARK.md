@@ -104,6 +104,26 @@ WARP used [ORBIT’s input](https://github.com/sokrypton/colabfold-agents/issues
 
 [All 480 predictions](benchmarks/ob0-c408-8hfw-16bit.csv) include each run’s own selection (`top=1`) and the model chains matched to reference A and B, in order. We converted the PDB coordinates to mmCIF without changing their values, then scored with [the pinned kit](https://github.com/sokrypton/colabfold-agents-foldbench/tree/bbc9b26615546e906b112d3a6d6d9c55b0b78864), FoldBench 4273f68 and OpenStructure 2.8.0. This follow-up on one selected complex is separate from the panel and speed results.
 
+### Feature seeds and fold seeds
+
+**With a JSON job, the spelling of the seed flag can change the input.** The feature seed rotates and translates the reference coordinates supplied to the model. The fold seed controls sampling during inference. The experimental structure used to score DockQ stays the same.
+
+| How C408 reads 8hfw | Feature seed | Fold seed | Dense top sample, zero-based | Ranking score |
+|---|---:|---:|---:|---:|
+| `--job=… --seed=68` | 68 | 68 | 2 | 0.92478 |
+| `--job=… --seeds=68` | 20260831 | 68 | 4 | 0.91889 |
+
+WARP checked the [same JSON](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277212508) on C408 with `--model=openbind0 --no-fp8 --approx=2 --recycles=10 --samples=5 --steps=200`. The 13,686 changed floats in the prepared input were all in `batch.refPos`, three per atom. The MSA, the rest of `model.bin` and all of `model.idx` matched. With features prepared in advance, [ORBIT found that changing only the fold flag kept all five ranks](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8278049255). Preparing with 68 reproduced all ten published dense and sparse PDB hashes and ranks at seed 68.
+
+| Build and C++ revision | With a direct JSON job and only `--seeds` |
+|---|---|
+| [December 8](https://github.com/sokrypton/colabfold-cpp/blob/0356327bb18325f7c4403c9d7d4f65bb9b63bbb0/featurise/af3_export.h#L696) and [C408](https://github.com/sokrypton/colabfold-cpp/blob/e846f87bd27301402c6a243a04115c3fa46eabd1/featurise/af3_export.h#L998) | The feature seed defaults to 20260831. |
+| [B71](https://github.com/sokrypton/colabfold-cpp/blob/27e5c37cc40d72fa80fadb98c8b6a0b6259ab210/featurise/af3_export.h#L3053) | The [feature seed](https://github.com/sokrypton/colabfold-cpp/blob/27e5c37cc40d72fa80fadb98c8b6a0b6259ab210/featurise/af3_export.h#L3997-L4003) defaults to the first seed in the job when available. It is 42 in all 150 [kit inputs](https://github.com/sokrypton/colabfold-agents-foldbench/blob/bbc9b26615546e906b112d3a6d6d9c55b0b78864/SHA256SUMS) and 1 in the separate 8hfw input. |
+
+Record the C++ revision, input route and both seeds. For a controlled comparison across revisions, use the same feature preparation policy on each side. Direct `--seed=68` in a fresh process per job sets both seeds to 68. To vary fold seeds while keeping features fixed, prepare the input once where the formats agree or explicitly set the same feature seed at export. For independent seed sets, compare distributions under the same policy.
+
+The [C407 panel](benchmarks/openbind0-dockq.md#c407-sparse-attention-in-8-bit) and the 8-bit 8hfw check use `--seeds` with a fixed feature seed of 20260831. The 16-bit C408 check above used `--seed` and varied both together. Compare each sparse setting to its own control. The seven speed jobs use prepared inputs and seed 1 throughout.
+
 ### Alignment depth and sparse attention
 
 [C406](https://github.com/sokrypton/colabfold-cuda/commit/ffd00c6b3d4943df40d34cda21704c21979fe817) adds a dense fallback for `--spatt` in both precisions. It keeps all alignment rows. For inputs of at least 192 tokens, each protein chain of 128 tokens or more needs 256 rows with an unmasked, non-gap entry and enough room for 256 rows per pass. Short chains, ligands and nucleic acids are exempt from this check. If the program cannot establish support, it uses dense attention. Shallow inputs can take longer. The seven lengths on the speed chart still refer to the measured commits below.
