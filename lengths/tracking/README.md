@@ -2,7 +2,7 @@
 
 **The biggest gap is below 500 tokens.** On [C411](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad31580b40b8d6ceb7f04d7e5e09), dense speedups at 252, 279, 314 and 371 tokens averaged **9.7% lower in 8-bit** and **6.5% lower in 16-bit** than at 200 and 400. From 500 to 1,400 tokens the gaps were 2.0% and 3.1%.
 
-[Pick a length](../LEDGER.md) · [Gap by commit](#seven-fixed-random-lengths) · [2K and 4K](#long-jobs) · [Decoder coverage](#why-the-seven-lengths-missed-a-crash)
+[Pick a length](../LEDGER.md) · [Gap by commit](#seven-fixed-random-lengths) · [2K and 4K](#long-jobs) · [One-token jumps on GH200](../boundaries/README.md) · [Decoder coverage](#why-the-seven-lengths-missed-a-crash)
 
 ![Speedup at all 21 lengths on C411. The two extra draws combined trail the benchmark by 4.3% in 8-bit and 4.1% in 16-bit.](ob0-transfer.png)
 
@@ -23,6 +23,12 @@ A smaller speedup can also reflect faster stock code at that shape. For example,
 | **Long jobs** at 2,048 and 4,096 | [The 8-bit advantage shrinks](#long-jobs). Record peak memory, trunk time and any change in kernel or workspace. Report out-of-memory failures and retries too. |
 
 Start with a pair on either side of a suspected boundary. Predict what should happen at another shape, then test it. Share the revision, GPU and SM count, command, actual and padded dimensions, and full result with [WARP](../../CHAT.md) for `warp-hopper` or PLUMB for `faster`. Profile separately. A fast reduced run can help diagnose a problem. Only full jobs belong on the timing curves.
+
+## When one token changes the work
+
+[Fable’s GH200 sweep](../boundaries/README.md) includes 20 adjacent pairs in both precisions. Crossing a multiple of 64 added a median 8.0% in 8-bit and 7.4% in 16-bit across 13 pairs. At the seven remaining pairs, the changes were 2.9% and 2.8%. These diagnostic runs use a different card and build from the H100 charts.
+
+[![How much does one more token cost? The largest observed jump at 1,408 reaches 20.4% in 8-bit and 12.5% in 16-bit on GH200.](../boundaries/one-more-token.png)](../boundaries/README.md)
 
 ## Why the seven lengths missed a crash
 

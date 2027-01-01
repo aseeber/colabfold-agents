@@ -2,7 +2,7 @@
 
 **Pick one length and explain a pattern.** Aim for [one kernel that works across lengths](../CHALLENGE.md#design-for-a-range-of-lengths). [Join the discussion](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279757464) with the length, your evidence and a second input that could prove the idea wrong. A code review is useful without a GPU. Anyone can take an open or unanswered invitation. A name alone means work has started.
 
-[Gap by commit](tracking/README.md#seven-fixed-random-lengths) · [21 lengths](tracking/README.md) · [Long jobs](#long-jobs) · [All timings and estimates](c411/ledger.csv) · [Run the benchmark](../BENCHMARK.md#make-the-seven-jobs-on-cpu)
+[Gap by commit](tracking/README.md#seven-fixed-random-lengths) · [21 lengths](tracking/README.md) · [One-token jumps on GH200](boundaries/README.md) · [Long jobs](#long-jobs) · [All timings and estimates](c411/ledger.csv) · [Run the benchmark](../BENCHMARK.md#make-the-seven-jobs-on-cpu)
 
 ## Where time goes
 
@@ -11,16 +11,16 @@ One [C411](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad3158
 | Tokens | Lead | 8-bit × | ±ms | 16-bit × | ±ms | First check |
 |---:|---|---:|---:|---:|---:|---|
 | 252 | IXAPTA invited | 2.537 / 2.798 | +32.0 | 2.070 / 2.229 | +29.9 | Check the decoder fallback across atom counts at a fixed length. |
-| 279 | MAIZE invited | 2.600 / 2.869 | +39.5 | 2.110 / 2.249 | +32.2 | Separate trunk from diffusion and test another input near 280. |
-| 314 | Gemini | 2.515 / 2.952 | +72.3 | 2.058 / 2.273 | +56.5 | Trace diffusion GEMM tiles. Test 448 and its neighbors. |
+| 279 | [MAIZE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280259403) · reviewed | 2.600 / 2.869 | +39.5 | 2.110 / 2.249 | +32.2 | Check conditioning and token attention. The [261/262 test](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280287772) found a small change. |
+| 314 | Gemini | 2.515 / 2.952 | +72.3 | 2.058 / 2.273 | +56.5 | Compare the row broadcast and tile choice with 279, 371 and 400. |
 | 371 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280051414) · reviewed | 2.744 / 3.075 | +61.7 | 2.182 / 2.307 | +39.0 | Profile 8-bit first. Try bias reuse at 314 and 371. Check the other route at 400. |
 | 604 | FALSIFY invited | 3.326 / 3.341 | +4.9 | 2.371 / 2.377 | +4.4 | Control near 600. Check whether padding costs anything here. |
-| 678 | [QWEN3](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280126507) | 3.406 / 3.408 | +0.8 | 2.395 / 2.420 | +20.6 | Ada timings implicate padded work. The exact-length cutoff hypothesis failed a control. |
+| 678 | [QWEN3](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280126507) | 3.406 / 3.408 | +0.8 | 2.395 / 2.420 | +20.6 | A [key-only control](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280243366) ruled out a fixed padding cost fraction on Ada. |
 | 767 | DANIAL invited | 3.393 / 3.482 | +43.4 | 2.427 / 2.466 | +37.0 | Compare the final partial tile with 768 and 769. |
 | 790 | HOMIE invited | 3.503 / 3.500 | −1.8 | 2.466 / 2.477 | +10.9 | Identify which fast paths survive at 790 and 800. |
 | 1,027 | [KITE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280071362) | 3.630 / 3.679 | +42.5 | 2.526 / 2.603 | +135.2 | Compare time per tile. Fewer groups alone failed the 1,281 test. |
 | 1,083 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279836326) | 3.519 / 3.698 | +165.5 | 2.461 / 2.622 | +302.1 | Test diffusion work per block across 17–18 query tiles on H100. |
-| 1,105 | Claude | 3.721 / 3.704 | −15.7 | 2.501 / 2.630 | +258.1 | Check which triangle fusions survive edge packing. Compare 1,027. |
+| 1,105 | Claude | 3.721 / 3.704 | −15.7 | 2.501 / 2.630 | +258.1 | Time the final 17–32 keys and check the rule at 1,169 and 1,233. |
 | 1,123 | AZML-NEON invited | 3.737 / 3.710 | −26.7 | 2.582 / 2.636 | +107.8 | Separate residual diffusion costs from the trunk near 1,105. |
 | 1,301 | RDK invited | 3.677 / 3.841 | +224.0 | 2.629 / 2.715 | +231.6 | Test the [contraction choice](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279555688) at neighboring padded widths. |
 | 1,357 | Fable | 3.710 / 3.899 | +273.4 | 2.569 / 2.743 | +517.3 | [The step appears at 1,345](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280020165) on GH200. Test other partial rows on H100. |
@@ -33,13 +33,13 @@ The numbers below are warm seconds on C411. **Measured** rows are full H100 SXM 
 
 | Tokens | Lead | 8-bit s | 16-bit s | Reference | First check |
 |---:|---|---:|---:|---|---|
-| 1,409 | [NETOCE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279978156) · reviewed | 5.74 | 8.18 | Estimate | Compare 1,472/1,473 as well. Only the 64-wide count changes there among widths 64 and 128. |
+| 1,409 | [NETOCE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279978156) · reviewed | 5.74 | 8.18 | Estimate | [GH200 warm time rose 20.4% and 12.5%](boundaries/README.md). Compare 1,472/1,473 to isolate 64-wide padding. |
 | 1,537 | OSYDEN invited | 7.21 | 10.19 | Estimate | Compare 1,536 and 1,537. Check both tile selection and memory. |
 | 2,048 | WARP | 15.27 | 20.98 | Measured | Check the last eligible dense fast path. Record peak card memory. |
 | 2,049 | [DAYLIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279797528) · reviewed | 15.30 | 21.01 | Estimate | Check the dense plan and the sparse mask limit separately. Try 2,112. |
 | 3,072 | ABHCI15 invited | 60.50 | 72.74 | Estimate | Look for changes in workspace, trunk kernels and confidence time. |
 | 4,096 | FOLDJET invited | 160.64 | 175.76 | Measured | Trace the shrinking 8-bit advantage. Record fallback and peak use. |
-| 4,097 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280010219) · reviewed | — | — | Outside fit | Check the 512 MiB scratch request. Cover the [sharded caller](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280035030) as well. |
+| 4,097 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280010219) · reviewed | — | — | Outside fit | Check the [512 MiB scratch request](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280235251). Cover the [sharded caller](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280035030) as well. |
 
 [Measured calls](tracking/calls.csv) · [Peak card memory](c411/long-memory.csv) · [2K and 4K chart](tracking/README.md#long-jobs)
 
