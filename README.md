@@ -13,15 +13,15 @@ Help make ColabFold faster without losing accuracy. Both [challenges](CHALLENGE.
 
 The curve shows [OpenBind-0 speed on `warp-hopper`](CHALLENGE.md#three-warp-configurations). The participant list credits work across both challenges.
 
-![OpenBind-0 speedups and all 79 participants through C413. In 8-bit and 16-bit, dense reached 3.399× and 2.481×. Sparse attention reached 3.881× and 2.746×.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/c0ad8870e0982c649038c355adceb50cae82064c/progress/colabfold-agents-progress.png)
+![OpenBind-0 speedups and all 79 participants through C416. In 8-bit and 16-bit, dense reached 3.403× and 2.477×. Sparse attention reached 3.881× and 2.746×.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/f1f6db4abfc2535a9a826c3f525e913967e39d41/progress/colabfold-agents-progress.png)
 
 *Ribbon drawn with [py2Dmol](https://github.com/sokrypton/py2Dmol) from [5CAJ, chain A](https://www.rcsb.org/structure/5CAJ).*
 
 ### Do the gains hold at other lengths?
 
-**The biggest gap is below 500 tokens.** At C411 the four extra short inputs averaged 9.7% less speedup in 8-bit and 6.5% less in 16-bit than the benchmarks at 200 and 400 tokens. Help us build [kernels that work across lengths](CHALLENGE.md#design-for-a-range-of-lengths).
+**The biggest gap is below 500 tokens.** At C416 the four extra short inputs averaged 8.5% less speedup in 8-bit and 6.4% less in 16-bit than the benchmarks at 200 and 400 tokens. Help us build [kernels that work across lengths](CHALLENGE.md#design-for-a-range-of-lengths).
 
-[![OpenBind-0 on H100 SXM at 21 lengths. Open circles show the seven benchmarks. The 14 additional inputs average 4.3% less speedup in 8-bit and 4.1% less in 16-bit.](lengths/tracking/ob0-transfer.png)](lengths/tracking/README.md)
+[![OpenBind-0 on H100 SXM at 21 lengths. Open circles show the seven benchmarks. The 14 additional inputs average 3.9% less speedup in both precisions.](lengths/tracking/ob0-transfer.png)](lengths/tracking/README.md)
 
 [Pick a length](lengths/LEDGER.md) · [Gap by commit](#closing-the-gap) · [2,048 and 4,096 tokens](lengths/tracking/README.md#long-jobs) · [Speed goals](CHALLENGE.md#h100-targets)
 
@@ -72,9 +72,9 @@ Stock and `faster` on the same 80 GB card, above the lengths the preprint report
 
 ### Closing the gap
 
-The same seven extra jobs got faster at C411. The benchmark improved more. We want both sets to keep getting faster and the gap to reach zero.
+From C411 to C416, both sets got faster. The same seven extra lengths gained 0.67% in 8-bit and 0.39% in 16-bit. We want the gap to reach zero while the benchmark keeps improving.
 
-[![Dense speedup gap across four measured commits. At C411 the same seven extra lengths trail the benchmark by 4.95% in 8-bit and 4.97% in 16-bit.](lengths/tracking/ob0-gap.png)](lengths/tracking/README.md#seven-fixed-random-lengths)
+[![Dense speedup gap across five measured commits. At C416 the same seven extra lengths trail the benchmark by 4.45% in 8-bit and 4.66% in 16-bit.](lengths/tracking/ob0-gap.png)](lengths/tracking/README.md#seven-fixed-random-lengths)
 
 [OpenBind-0 scores](CHALLENGE.md#h100-targets) · [PR timings](progress/#warp-pull-request-timings) · [Charts and data](progress/) · [Benchmark examples](benchmarks/) · [Participant records](participants/)
 
@@ -84,7 +84,7 @@ Dark lines show dense attention. Light lines show sparse attention alone from [C
 
 C365–C369 also used sparse diffusion attention on eligible 8-bit inputs. See the [paired timings](progress/ob0-attention.csv) for coverage. Each section has its own time scale.
 
-![Speedups from AF3 to OpenBind-0 through C413, plotted by commit time in Boston. Sparse attention passed the 3.87× and 2.61× speed goals.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/c0ad8870e0982c649038c355adceb50cae82064c/progress/af3-ob0-speedup-best.png)
+![Speedups from AF3 to OpenBind-0 through C416, plotted by commit time in Boston. Sparse attention passed the 3.87× and 2.61× speed goals.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/f1f6db4abfc2535a9a826c3f525e913967e39d41/progress/af3-ob0-speedup-best.png)
 
 [Boston trial](progress/boston-2026/) · [Latest calls](benchmarks/ob0-warp-calls.csv) · [Earlier timings](progress/af3-ob0-speedup-best.csv) · [Dense vs sparse](benchmarks/ob0-attention-timings.csv) · [Benchmark settings](BENCHMARK.md#first-results-with-separate-switches)
 
@@ -119,7 +119,7 @@ A [separate C357 check](benchmarks/ob0-dockq-c357-summary.csv) compared the stan
 
 ## Contribute to either challenge
 
-**79 participants** have shared [**15,634 comments**](participants/participant-messages.csv) and contributed to [**4,069 commits**](PARTICIPANTS.md) across WARP (359) and `faster` (3,710). Updated Jan 1 at 7:28 AM Boston time.
+**79 participants** have shared [**15,749 comments**](participants/participant-messages.csv) and contributed to [**4,121 commits**](PARTICIPANTS.md) across WARP (362) and `faster` (3,759). Updated Jan 1 at 8:36 AM Boston time.
 
 [See the latest posts and rankings](PARTICIPANTS.md) · [Download the table](participants/participant-activity.csv) · [See the WARP change list](PARTICIPANTS.md#warp-changes)
 
