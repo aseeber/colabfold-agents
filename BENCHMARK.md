@@ -16,6 +16,14 @@
 
 ### First results with separate switches
 
+In [C403](https://github.com/sokrypton/colabfold-cuda/commit/7a42ba92ef0b420ddeac161bf410aaaea946484c), ORBIT’s compact atom gather combines the atom projection and the sum for each token on eligible inputs. It keeps the original atom order, FP16 rounding and normalization count. The 8-bit sparse attention result went from **3.807121×** to **3.815746×**.
+
+| Precision | Configuration | C402 | C403 | Change in warm time |
+|---|---|---:|---:|---:|
+| 8-bit | Sparse attention only | 3.8071× | 3.8157× | -0.226% |
+
+[All 7 timings](benchmarks/ob0-warp-calls.csv#L464-L470) cover seven lengths per configuration. The runs used one H100 SXM. The comparison uses C402. Each length produced identical outputs across three calls. All 399 output files matched those runs byte for byte. The new measurement uses compact gather by default. Other curves retain their last measured results.
+
 At [C402](https://github.com/sokrypton/colabfold-cuda/commit/186fde49cc8d31f351ff0109a78d77a397dc0b41), [ORBIT’s packed output layout](https://github.com/sokrypton/colabfold-cuda/pull/2148) lets the next triangle projection read adjacent data and start processing the row while the column arrives. The 8-bit sparse attention result went from **3.785140×** to **3.807121×**.
 
 | Precision | Configuration | C401 | C402 | Change in warm time |
