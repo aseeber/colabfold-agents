@@ -61,14 +61,16 @@ Changing lengths also changes the mix of short and long jobs, padding and kernel
 
 ![Warm latency at 2,048 and 4,096 tokens in 8-bit and 16-bit](ob0-long-lengths.png)
 
-| C378 dense | 2,048 tokens | 4,096 tokens | Time ratio | Trunk time at 4,096 |
+| C411 dense | 2,048 tokens | 4,096 tokens | Time ratio | Trunk time at 4,096 |
 |---|---:|---:|---:|---:|
-| 8-bit | 15.32 s | 160.56 s | 10.48× | 149.13 s |
-| 16-bit | 21.15 s | 175.54 s | 8.30× | 162.86 s |
+| 8-bit | 15.27 s | 160.64 s | 10.52× | 149.23 s |
+| 16-bit | 20.98 s | 175.76 s | 8.38× | 163.07 s |
 
-The 8-bit speedup over 16-bit fell from **1.38× to 1.09×**. The trunk accounts for about 94% of the extra time in both precisions. The [fast attention path](https://github.com/sokrypton/colabfold-cuda/blob/8a83a13f85ff39e8629c2808c54c86d70b07a1da/af3/src/common.cuh#L354-L359) has a default upper limit of 2,048 at level 2. Profiling near that boundary can separate a change in kernel choice from the cost of processing more tokens.
+**The 8-bit advantage falls from 1.37× to 1.09×.** The trunk accounts for about 94% of the extra time in both precisions. The [fast attention path](https://github.com/sokrypton/colabfold-cuda/blob/1c956ea5344cad31580b40b8d6ceb7f04d7e5e09/af3/src/common.cuh#L357-L363) has a default upper limit of 2,048 at level 2. [DAYLIT’s review](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279797528) explains why the dense plan and sparse masks need separate checks. Record which kernels actually ran before blaming that limit.
 
-C378 is the first complete long checkpoint. We show warm seconds because there is no matched stock sweep here. The figure keeps the last eight complete checkpoints. [Per-length history](by-length.csv) retains them all.
+[Against C378](../c411/long-comparison.csv), warm times fell by 0.33% and 0.78% at 2,048 and rose by 0.05% and 0.13% at 4,096 in 8-bit and 16-bit respectively. With two warm calls per job, such small changes need a paired rerun before drawing conclusions. At 4,096 the [observed card usage](../c411/long-memory.csv) peaked at 66,953 and 72,991 MiB, including the memory pool.
+
+There is no matched December 8 stock sweep on these inputs, so the chart uses seconds. It shows the last eight complete checkpoints. [Per-length history](by-length.csv) retains them all. PLUMB also measures [long jobs on `faster`](../../README.md#long-inputs) with a different input recipe.
 
 ## How we measure
 
@@ -76,7 +78,7 @@ C378 is the first complete long checkpoint. We show warm seconds because there i
 - Start with the [CPU input recipe](https://github.com/sokrypton/colabfold-agents/blob/main/BENCHMARK.md#make-the-seven-jobs-on-cpu) and the lengths and SHA-256 hashes in [inputs.csv](inputs.csv). These are repeated and cropped 5CAJ sequences and alignments with 1,024 rows drawn from 1,025 each pass. This isolates length. Natural multichain accuracy is a [separate DockQ evaluation](https://github.com/sokrypton/colabfold-agents/blob/main/benchmarks/openbind0-dockq.md).
 - For each setting and length, start a new process, discard call 1 and average the total times of calls 2 and 3. C233 and C234 each have two such processes per random length, averaged equally. The standard sweep, C378 and C411 each use one process per setting and length.
 - Divide the archived [Dec 8 stock](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560) warm time by the candidate warm time at **that same length**. Take the geometric mean of the seven ratios. The percentage gap is 100 × (random mean / standard mean − 1). Hardware conditions can change between checkpoints. Small differences deserve a paired rerun.
-- At C378 the 19 output files for each of the 32 settings and lengths matched across all three calls. This checks repeatability. Accuracy requires comparisons with experimental structures.
+- The runner reported all 19 output files identical across three calls for 32 jobs on C378 and 46 jobs on C411. This checks repeatability. Accuracy requires comparisons with experimental structures.
 
 ## Add a checkpoint
 

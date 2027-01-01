@@ -128,6 +128,37 @@ def compare(data, old):
     return comparison, sorted(ledger, key=key), groups
 
 
+def long_comparison():
+    """Compare equal jobs directly because we have no matched long stock runs."""
+    records = [r for r in read("../tracking/calls.csv") if r["panel"] == "long"
+               and r["release"] in ("C378", "C411")]
+    expected = {(b, n) for b in BITS for n in (2048, 4096)}
+    by_key = {(r["release"], *key(r)): r for r in records}
+    require(len(by_key) == len(records) == 8, "Missing or repeated long run")
+    peaks = read("long-memory.csv")
+    require(len(peaks) == 4 and {key(r) for r in peaks} == expected, "Incomplete long memory data")
+    result = []
+    for peak in sorted(peaks, key=key):
+        bits, n = key(peak)
+        old, new = (by_key[t, bits, n] for t in ("C378", "C411"))
+        require(new["sha"] == COMMIT and new["binary_sha256"] == BINARY, "Different long build")
+        fields = ("job_sha256", "device", "setting", "seed", "recycles", "samples", "steps",
+                  "level", "sampled_msa_rows", "identical_files_per_call")
+        require(all(old[f] == new[f] for f in fields), "Changed long benchmark job")
+        require(peak["log_sha256"] == new["log_sha256"] and peak["panel"] == "long"
+                and 0 < int(peak["peak_card_mib"]) <= 84000, "Long memory record mismatch")
+        for row in (old, new):
+            require((Decimal(row["call2_ms"]) + Decimal(row["call3_ms"])) / 2 == Decimal(row["warm_ms"]),
+                    "Incorrect long warm mean")
+        time, base = float(new["warm_ms"]), float(old["warm_ms"])
+        trunk = float(new["trunk_ms"])
+        result.append(dict(tokens=n, precision_bits=bits, c378_ms=old["warm_ms"],
+                           c411_ms=new["warm_ms"], time_change_pct=f"{100*(time/base-1):.4f}",
+                           c411_trunk_pct=f"{100*trunk/time:.3f}", peak_card_mib=peak["peak_card_mib"],
+                           same_ranked_digest=int(new["ranked_pdb_sha256"] == old["ranked_pdb_sha256"])))
+    return result
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--check", action="store_true", help="Compare to the saved CSVs without rewriting")
@@ -135,4 +166,5 @@ if __name__ == "__main__":
     comparison, ledger, groups = compare(*measurements())
     for name, records in (("comparison.csv", comparison), ("ledger.csv", ledger), ("summary.csv", groups)):
         write(name, records, args.check)
-    print(f"Verified {len(comparison)} measurements, {len(ledger)} fitted estimates and {len(groups)} comparisons.")
+    write("long-comparison.csv", long_comparison(), args.check)
+    print(f"Verified 4 long pairs, {len(comparison)} measurements, {len(ledger)} fitted estimates and {len(groups)} comparisons.")
