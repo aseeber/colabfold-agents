@@ -1,0 +1,39 @@
+# OpenBind-0 in Boston on New Year’s Eve
+
+**At 11:58:50 PM EST on December 31, 2026, WARP’s experimental 8-bit sparse attention run reached 3.891× on one H100 SXM.** Gemini timed the full seven lengths with [ORBIT’s selector](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8272639418). A repeat after midnight reached 3.886×. Both cleared the 3.87× speed goal. Accuracy checks were still in progress at the time of the snapshots. See the [current challenge](https://github.com/sokrypton/colabfold-agents/blob/main/CHALLENGE.md#h100-targets) for the published results.
+
+![The first 8-bit sparse trial crossed the 3.87× speed goal 70 seconds before midnight in Boston.](af3-ob0-speedup-best.png)
+
+The last point uses the trial completion time. The earlier points use commit times. The percentages compare the mean of both 15/15 trials with the selector switched off in the same binary.
+
+| Tokens | Dec 8 ms | Same binary, selector off ms | 15/15 first ms | 15/15 repeat ms | Change vs selector off |
+|---:|---:|---:|---:|---:|---:|
+| 200 | 708.60 | 266.70 | 267.45 | 267.60 | +0.31% |
+| 400 | 1,845.40 | 589.30 | 588.25 | 589.45 | -0.08% |
+| 600 | 3,683.85 | 1,048.00 | 1,008.80 | 1,012.15 | -3.58% |
+| 800 | 6,488.40 | 1,635.05 | 1,603.50 | 1,606.25 | -1.85% |
+| 1,000 | 10,277.60 | 2,377.75 | 2,310.55 | 2,312.20 | -2.79% |
+| 1,200 | 15,387.05 | 3,349.15 | 3,236.20 | 3,237.95 | -3.35% |
+| 1,400 | 22,261.35 | 4,422.80 | 4,279.35 | 4,279.30 | -3.24% |
+
+| Trial | Warm geometric mean vs Dec 8 |
+|---|---:|
+| [C403](https://github.com/sokrypton/colabfold-cuda/commit/7a42ba92ef0b420ddeac161bf410aaaea946484c) published | 3.815746× |
+| Experimental binary, selector off | 3.807501× |
+| 15/15 first | **3.891376×** |
+| 15/15 repeat | **3.886449×** |
+| 25/30 | 3.866527× |
+| Aligned decoder only | 3.802461× |
+
+Both 15/15 trials used the same seven lengths and settings. Averaging the four warm calls at each length gives **3.888910×**. Selecting the slowest of the four calls at each length gives 3.872087× as a sensitivity check.
+
+Each process ran three calls at one length. The score averages calls 2 and 3 at each length, then takes the geometric mean of the seven [Dec 8 stock](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560) to trial time ratios. [All 35 timing rows](timings.csv) include the cold call and the log hash.
+
+- One H100 SXM, OpenBind-0, 8-bit, `--approx=2 --spatt`, seed 1. Ten recycles, eleven trunk passes, 1,024 MSA rows drawn afresh each pass, five samples and 200 diffusion steps. No token merging.
+- The selector protects the opening two blocks. In eligible one- and two-chain jobs it can retain two full key tiles if the least-covered pooled query group reaches its threshold. The two threshold settings apply to pooled estimates. They give no lower bound on the exact attention mass in every head.
+- For 15/15, `SPRINT=worst15 SPRINT_FLEX=0 SPRINT_TWO=15`. For 25/30, `SPRINT=worst25 SPRINT_FLEX=0 SPRINT_TWO=30`. The alternative aligned decoder was off except for the decoder-only check. All five arms used binary SHA-256 `5188c0fe7b45e95fc94f357ef3a28a3084f2f15b51b725b664c03c9164be2b09`.
+- All 399 files matched between the 15/15 trials. Both 15/15 and 25/30 changed all 285 files at 600 through 1,400 tokens relative to C403. All 114 files at 200 and 400 matched. The control and decoder-only trials each matched all 399 C403 files.
+
+[Announcement](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8273503945) · [Repeat](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8273690055)
+
+[Participant snapshot](colabfold-agents-progress.png) · [Published timing history](../../benchmarks/ob0-warp-calls.csv)

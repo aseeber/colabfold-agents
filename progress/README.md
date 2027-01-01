@@ -2,6 +2,7 @@
 
 | Chart | Source |
 |---|---|
+| [New Year’s Eve in Boston](boston-2026/) | [Experimental 8-bit timings](boston-2026/timings.csv) · [Participant snapshot](boston-2026/colabfold-agents-progress.png) |
 | [OpenBind-0 and participant activity](colabfold-agents-progress.png) | [Activity](../participants/participant-activity.csv) · [From C371](../benchmarks/ob0-warp-calls.csv) · [Timing history](af3-ob0-speedup-best.csv) |
 | [WARP pull request timings](#warp-pull-request-timings) | [H100 SXM comparisons](../benchmarks/ob0-pr-timings.csv) · [Plot](warp-pr-wins.png) |
 | [Speedups by commit](af3-ob0-speedup-best.png) | [From C371](../benchmarks/ob0-warp-calls.csv) · [Earlier results](af3-ob0-speedup-best.csv) · [Dense vs sparse](ob0-attention.csv) · [Per length](../benchmarks/ob0-attention-timings.csv) · [ToMA only](../benchmarks/ob0-diffusion-toma.csv) · [Historical comparisons](../benchmarks/ob0-toma-comparison.csv) |
