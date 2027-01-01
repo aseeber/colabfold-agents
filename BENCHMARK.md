@@ -1,5 +1,7 @@
 # OpenBind-0 Bench7 at ten recycles
 
+**Both [OpenBind-0 goals](CHALLENGE.md#h100-targets) remain open.** These seven single-chain jobs measure speed. See the [complex accuracy checks](benchmarks/openbind0-dockq.md#ranked-dockq-against-dense-attention) and [sparse attention trials](benchmarks/ob0-mask-trials/README.md#multi-chain-complexes) before using these settings.
+
 [Challenge rules](CHALLENGE.md) · [Check the score](#check-the-score) · [RTX 5090](#rtx-5090-example) · [L40S](#l40s-example) · [L40](#l40-example) · [Try `faster`](#try-faster-on-your-gpu) · [Try one length](#try-one-length) · [Share a result](CHALLENGE.md#share-what-happened)
 
 [Follow performance at other lengths](lengths/tracking/README.md) on one H100 SXM. Compare random and standard lengths or inspect 2,048 and 4,096 tokens in seconds.

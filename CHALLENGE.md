@@ -12,9 +12,9 @@
 
 For `warp-hopper`, [try 600 tokens](BENCHMARK.md#try-one-length) on H100 or GH200. For `faster`, [try 200 tokens on your card](BENCHMARK.md#try-faster-on-your-gpu). Without a GPU you can [check a score on CPU](BENCHMARK.md#check-the-score) or review a change.
 
-**WARP’s new OpenBind-0 speed goals are 3.87× in 8-bit and 2.61× in 16-bit.** Sparse attention has reached both speed goals. Accuracy testing continues.
+**Both WARP goals remain open.** Sparse attention beat the single-chain timing targets of 3.87× in 8-bit and 2.61× in 16-bit. It also [lost accuracy on complexes](#h100-targets). Our first priority is to recover that accuracy and measure how much speed remains.
 
-**Help WARP push the [seven-length speedups](#h100-targets) higher and [carry the gains to other lengths](lengths/tracking/README.md).** Faster shared kernels give us room to [remove less reliable approximations](benchmarks/ob0-mask-trials/README.md). Start with dense 8-bit and 16-bit. We welcome separate `--spatt` and `--toma` results too. Keep the full workload and [test only what changed](#what-to-retest).
+**Help us test a fix.** Compare the [current settings](benchmarks/ob0-mask-trials/README.md#multi-chain-complexes) with dense attention on the same complexes. Record the actual attention path, warm time and DockQ for each input. Keep the full workload and [test only what changed](#what-to-retest). Faster dense kernels still help [across lengths](lengths/tracking/README.md) and give us room to remove less reliable approximations.
 
 **Editing CUDA?** [Choose a fast build](#faster-cuda-builds) before the first compile. The best command depends on the branch and the kind of edit.
 
@@ -59,18 +59,20 @@ Before you build, [look up warm timings by model and GPU](progress/README.md#sec
 
 We compared each build with [December 8 stock `28175e1d`](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560) on one H100 SXM. The latest measurements cover [both dense settings at C416](BENCHMARK.md#dense-attention-at-21-lengths-on-c416), [16-bit sparse attention at C413](BENCHMARK.md#16-bit-attention-on-c413), 8-bit sparse attention at [C407](https://github.com/sokrypton/colabfold-cuda/commit/226d6232083d7c47b85c000a32e0388807caed7d) and both token merging settings at [C396](https://github.com/sokrypton/colabfold-cuda/commit/3d4e81bb69600bf33d7a77c9d5deed082e440ee2).
 
-Any one of the [three configurations](#three-warp-configurations) can meet the new speed goal in its precision. Use the same commit, precision and configuration at all seven lengths. The score is the geometric mean of warm speedups from 200 to 1,400 tokens.
+Any of the [three configurations](#three-warp-configurations) can qualify. The speed score is the geometric mean of warm speedups at seven lengths from 200 to 1,400 tokens. Use the same commit, precision and configuration at all seven lengths and for the [accuracy comparison against stock](#how-to-read-the-two-scores). A timing result alone leaves the goal open.
 
 | OpenBind-0 | 8-bit | 16-bit |
 |---|---:|---:|
 | Dense | 3.403× | 2.477× |
 | Sparse attention only (`--spatt`) | **3.881×** | **2.746×** |
 | Diffusion token merging only (`--toma`) | 3.429× | 2.526× |
-| [New goal](https://github.com/sokrypton/colabfold-agents/issues/5#issuecomment-8099285211) | **3.87× · ✓ Met** | **2.61× · ✓ Met** |
+| [New goal](https://github.com/sokrypton/colabfold-agents/issues/5#issuecomment-8099285211) | **3.87× · Open** | **2.61× · Open** |
 
 Dense 16-bit measured **2.477261×** on [C416](BENCHMARK.md#dense-attention-at-21-lengths-on-c416) after 2.480604× on [C413](BENCHMARK.md#16-bit-attention-on-c413). It first cleared the original **2.46×** goal on both sweeps of [C385](https://github.com/sokrypton/colabfold-cuda/commit/b7ccbf72db789b996d6ceaef319164d62196837d), at [2.462881×](benchmarks/ob0-warp-calls.csv#L184-L190) and 2.464592×. The margin is small.
 
-**Running complexes with `--spatt`?** In 8-bit, update to [C407](BENCHMARK.md#single-protein-selector-in-c407) or set `AF3_FL_SP_COVER=0` on C405 and C406 to restore the earlier sparse masks. [Six independent complexes](BENCHMARK.md#two-chain-accuracy-on-c405) lost 0.04835 in mean top-ranked DockQ even though the number of successful predictions stayed the same. On [23 complexes at C407](benchmarks/openbind0-dockq.md#c407-sparse-attention-in-8-bit), the 8-bit change from dense was −0.00921 (95% interval −0.02908 to +0.00622). All seven speed inputs are single chains. On 8hfw, sparse attention lost accuracy in [8-bit](BENCHMARK.md#fresh-seeds-on-8hfw) and [16-bit](BENCHMARK.md#16-bit-accuracy-on-8hfw) across 24 seeds. Use dense attention as a reference for complexes.
+**Why the goals are open.** The seven timing inputs are single chains. On [six two-chain complexes](BENCHMARK.md#two-chain-accuracy-on-c405), the new 8-bit selector in C405 lowered mean top-ranked DockQ by 0.04835 relative to the previous masks. [C407](BENCHMARK.md#single-protein-selector-in-c407) restricted it to eligible single proteins. On [23 complexes at C407](benchmarks/openbind0-dockq.md#ranked-dockq-against-dense-attention), the remaining sparse path changed mean top-ranked DockQ relative to dense by −0.00921 in 8-bit and −0.00974 in 16-bit. Both 95% intervals include zero and losses larger than 0.02. A separate 24-seed check on 8hfw found repeated losses in [8-bit](BENCHMARK.md#fresh-seeds-on-8hfw) and [16-bit](BENCHMARK.md#which-stage-accounts-for-the-16-bit-loss).
+
+**For complexes, use dense attention while we investigate.** For a proposed repair, report warm times on the complexes alongside the single-chain score. Identify any dense fallback. If a rule runs only on single proteins, check it on natural single proteins too. Interface DockQ cannot validate that rule. Report results on fresh inputs separately from the cases used to tune the repair.
 
 With `--spatt`, [C406](https://github.com/sokrypton/colabfold-cuda/commit/ffd00c6b3d4943df40d34cda21704c21979fe817) falls back to dense attention for shallow protein alignments in both precisions. C407 keeps this fallback and limits the 8-bit 25/30 selector to eligible single protein chains of 577–2,048 tokens. See the [alignment requirements and chain scores](BENCHMARK.md#alignment-depth-and-sparse-attention) and [8phb DockQ results](BENCHMARK.md#first-results-with-separate-switches).
 
@@ -98,7 +100,7 @@ The [December 26 update](https://github.com/sokrypton/colabfold-agents/issues/5#
 
 | Model | 16-bit | 8-bit | Trunk passes | Samples | Steps per sample | Setup page |
 |---|---:|---:|---:|---:|---:|---:|
-| OpenBind-0 | **2.61×** ✓ Met | **3.87×** ✓ Met | 11 | 5 | 200 | 46 |
+| OpenBind-0 | **2.61×** · Open | **3.87×** · Open | 11 | 5 | 200 | 46 |
 | Boltz-2 | 2.53× | 2.53× † | 11 | 5 | 200 | 70 |
 | Chai-1 ¶ | 3.95× | 3.95× † | 11 | 5 | 200 | 74 |
 | ColabFold (AF2-Multimer v3) ¶ | 2.34× | 2.94× | 21 | — | — | 86 |
@@ -168,7 +170,7 @@ A result on the seven reference inputs is useful for tracking progress. To check
 
 Prefer rules based on tile geometry, alignment, memory or device capabilities. Include awkward tails and cases on both sides of any cutoff. For an independent check, freeze the code and binary before drawing fresh sizes. Report all results, including slowdowns and retries, separately from the seven-length score. Once you tune against a set, keep it as a regression test.
 
-[C344](https://github.com/sokrypton/colabfold-cuda/commit/1b956bb43f9cd270d03e6bbef4970afdf793219a) reached both original goals with sparse attention. [C356](https://github.com/sokrypton/colabfold-cuda/commit/df8921963588c66c1b719810976a1fbf47a85bc6) first cleared the new 16-bit goal. The [results table](#h100-targets) and [measurements by length](BENCHMARK.md#diffusion-token-merging) show all three configurations. The latest [six-seed DockQ estimate](benchmarks/openbind0-dockq.md) covers **C352** and clears both historical limits in 8-bit. Its 16-bit mean DockQ change was −0.00519, with a 95% interval from −0.02470 to +0.00893. This interval crosses the −0.02 limit.
+[C344](https://github.com/sokrypton/colabfold-cuda/commit/1b956bb43f9cd270d03e6bbef4970afdf793219a) crossed both original timing thresholds with sparse attention. [C356](https://github.com/sokrypton/colabfold-cuda/commit/df8921963588c66c1b719810976a1fbf47a85bc6) first crossed the new 16-bit timing threshold. The [results table](#h100-targets) and [measurements by length](BENCHMARK.md#diffusion-token-merging) show all three configurations. The latest [six-seed DockQ estimate](benchmarks/openbind0-dockq.md) covers **C352** and clears both historical limits in 8-bit. Its 16-bit mean DockQ change was −0.00519, with a 95% interval from −0.02470 to +0.00893. This interval crosses the −0.02 limit.
 
 **Check geometry as well as DockQ.** The [C369 8-bit comparison](BENCHMARK.md#interchain-overlaps-in-8-bit-diffusion) found many more interchain overlaps with sparse diffusion even though mean DockQ barely moved. C370 keeps all diffusion keys by default. When testing a new selector, compare with `AF3_TOK_SP=0` on the same complexes. Record overlap rates across samples and for the top prediction per seed. A change in which seed succeeds on a hard target can still leave the overall success rate intact.
 
