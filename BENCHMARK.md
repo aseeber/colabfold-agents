@@ -16,6 +16,26 @@
 
 ### First results with separate switches
 
+In [C405](https://github.com/sokrypton/colabfold-cuda/commit/a1156280ef363130b82650178f63895c0811bbbc), WARP combined [ORBIT’s coverage test](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8272639418) for sparse triangle attention with GENIE’s [overlapped diffusion loads](https://github.com/sokrypton/colabfold-cuda/pull/2176) and [double buffering](https://github.com/sokrypton/colabfold-cuda/pull/2197) for the triangle projection. The 8-bit sparse attention speedup moved from **3.821960×** to **3.883866×**.
+
+| Precision | Configuration | Previous run | C405 | Change in warm time |
+|---|---|---:|---:|---:|
+| 8-bit | Dense | 3.3926× | 3.4029× | -0.304% |
+| 8-bit | Sparse attention only | 3.8220× | 3.8839× | -1.594% |
+| 16-bit | Sparse attention only | 2.7417× | 2.7444× | -0.101% |
+
+[All three seven-length sweeps](benchmarks/ob0-warp-calls.csv#L492-L512) use one H100 SXM with `--approx=2`, adding `--spatt` for sparse attention and `--no-fp8` for 16-bit. Each length produced identical output files across its three calls, with zero retries. Against C404 the 8-bit sparse files matched at 200 and 400 tokens. Outputs changed at 600 through 1,400 as expected. All 399 files for each of 8-bit dense and 16-bit sparse matched C404.
+
+**When the extra speed applies.** The 8-bit sparse selector can stop at two full key tiles when they cover at least 30% of the estimated attention for every query tile they represent. With three or more key tiles the minimum is 25%. The selector checks both halves of a shared tile. It keeps the first two blocks on the previous rule. No input rows, recycles, steps or samples were removed.
+
+The new rule applies only to eligible 8-bit sparse jobs with 577–2,048 tokens, one or two chains, at least 128 tokens per chain, capacity for 256 alignment rows per pass and at least 256 occupied rows per chain in the input pool. Unknown support, short partners, three or more chains and sparse jobs outside this range keep the earlier masks. Multi-chain jobs that subsample without the slot draw keep them too. To compare on the same binary, set `AF3_FL_SP_COVER=0` for the prior masks or `AF3_FL_SP_COVER_TRACE=1` to check activation. The speed table uses neither override.
+
+**Accuracy checks on development builds.** On [nine individual proteins](benchmarks/ob0-covered-depth.csv) with 256 alignment rows, mean chain lDDT fell by **0.0075 versus dense**. The previous sparse selector accounted for 0.0044 of that drop and the new rule for another 0.0031. At 64 rows the previous masks already lost 0.0227 versus dense. Forcing the new rule there cost a further 0.0178, so C405 keeps the previous masks at that depth. We recommend dense attention on shallow inputs. The table uses the first 64 or 256 alignment entries, including the query, 12 seeds (601–612) and five samples per seed. The forced 64-row result is diagnostic only.
+
+Against the previous sparse masks, five two-chain mixtures at 256 rows lost 0.0083 on average. On 11 additional two-chain mixtures, the mean change across 22 chains was +0.0014. Excluding the largest gain gives −0.0006.
+
+On [8phb, assembly 1](benchmarks/ob0-covered-8phb.csv), mean DockQ fell from **0.5465 to 0.5368**. All 12 seed means fell. All 60 samples in each arm stayed above 0.49. We paired seeds 3801–3812 on one GH200, averaging five predictions per seed at ten recycles and 200 steps. The mean paired change was −0.0096 with a standard error of 0.0015 over seeds. Both arms used the same C402-based research binary with ORBIT’s selector, with the prior and 25/30 rules tested at each seed. This measures one interface across all samples. The full [top-ranked FoldBench evaluation](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench) remains separate.
+
 In [C404](https://github.com/sokrypton/colabfold-cuda/commit/b8224f5d4c82d0e8b96784d8273cbb97e19460c9), ORBIT’s aligned decoder combines the final LayerNorm with the projection to three position updates in eligible five-sample runs. WARP also extended packed attention outputs to the 16-bit and dense paths. The 8-bit sparse attention result went from **3.815746×** to **3.821960×**.
 
 | Precision | Configuration | Previous run | C404 | Change in warm time |

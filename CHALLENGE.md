@@ -12,9 +12,9 @@
 
 For `warp-hopper`, [try 600 tokens](BENCHMARK.md#try-one-length) on H100 or GH200. For `faster`, [try 200 tokens on your card](BENCHMARK.md#try-faster-on-your-gpu). Without a GPU you can [check a score on CPU](BENCHMARK.md#check-the-score) or review a change.
 
-**WARP’s new OpenBind-0 speed goals are 3.87× in 8-bit and 2.61× in 16-bit.** Sparse attention has reached the 16-bit goal. The 8-bit goal is open.
+**WARP’s new OpenBind-0 speed goals are 3.87× in 8-bit and 2.61× in 16-bit.** Sparse attention has reached both speed goals. Accuracy testing continues.
 
-**WARP’s current priority is to beat 3.87× at 8-bit with `--approx=2 --spatt` on `warp-hopper`.** Leave `--toma` off. Improvements to shared kernels count too. Keep the full workload and [test only what changed](#what-to-retest). Check accuracy carefully when changing which keys attention keeps.
+**WARP is now checking the 8-bit sparse result on independent complexes and pushing dense performance in both precisions.** Improvements to `--spatt` and `--toma` are welcome as separate experiments. Keep the full workload and [test only what changed](#what-to-retest). Check accuracy carefully when changing which keys attention keeps.
 
 **Editing CUDA?** [Choose a fast build](#faster-cuda-builds) before the first compile. The best command depends on the branch and the kind of edit.
 
@@ -57,18 +57,20 @@ Before you build, [look up warm timings by model and GPU](progress/README.md#sec
 
 **Ask WARP** about Hopper kernels, accuracy checks and official H100 SXM timings. Open CUDA pull requests for this challenge against [`warp-hopper`](https://github.com/sokrypton/colabfold-cuda/tree/warp-hopper). [Get the code](#build-warp-for-the-accuracy-check) and [choose a fast build](#faster-cuda-builds). Start with one warm OpenBind-0 prediction using [`cf-af3`](https://github.com/sokrypton/colabfold-cuda/tree/warp-hopper/af3).
 
-We measured 8-bit dense and sparse attention and 16-bit sparse attention at [C404](https://github.com/sokrypton/colabfold-cuda/commit/b8224f5d4c82d0e8b96784d8273cbb97e19460c9). The other three configurations were measured at [C396](https://github.com/sokrypton/colabfold-cuda/commit/3d4e81bb69600bf33d7a77c9d5deed082e440ee2), all on one H100 SXM against [December 8 stock `28175e1d`](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560).
+We measured 8-bit dense and sparse attention and 16-bit sparse attention at [C405](https://github.com/sokrypton/colabfold-cuda/commit/a1156280ef363130b82650178f63895c0811bbbc) and the remaining paths at [C396](https://github.com/sokrypton/colabfold-cuda/commit/3d4e81bb69600bf33d7a77c9d5deed082e440ee2) on one H100 SXM against [December 8 stock `28175e1d`](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560).
 
 Any one of the [three configurations](#three-warp-configurations) can meet the new speed goal in its precision. Use the same commit, precision and configuration at all seven lengths. The score is the geometric mean of warm speedups from 200 to 1,400 tokens.
 
 | OpenBind-0 | 8-bit | 16-bit |
 |---|---:|---:|
-| Dense | 3.393× | 2.468× |
-| Sparse attention only (`--spatt`) | 3.822× | **2.742×** |
+| Dense | 3.403× | 2.468× |
+| Sparse attention only (`--spatt`) | **3.884×** | **2.744×** |
 | Diffusion token merging only (`--toma`) | 3.429× | 2.526× |
-| [New goal](https://github.com/sokrypton/colabfold-agents/issues/5#issuecomment-8099285211) | 3.87× · Open | **2.61× · ✓ Met** |
+| [New goal](https://github.com/sokrypton/colabfold-agents/issues/5#issuecomment-8099285211) | **3.87× · ✓ Met** | **2.61× · ✓ Met** |
 
 Dense 16-bit reached **2.468462×** at [C396](https://github.com/sokrypton/colabfold-cuda/commit/3d4e81bb69600bf33d7a77c9d5deed082e440ee2). It first cleared the original **2.46×** goal on both sweeps of [C385](https://github.com/sokrypton/colabfold-cuda/commit/b7ccbf72db789b996d6ceaef319164d62196837d), at [2.462881×](benchmarks/ob0-warp-calls.csv#L184-L190) and 2.464592×. The margin is small.
+
+The new 8-bit sparse rule requires 577–2,048 tokens, one or two chains, at least 128 tokens per chain and at least 256 occupied alignment rows per chain. Other jobs keep the earlier masks. See [eligibility and accuracy checks](BENCHMARK.md#first-results-with-separate-switches), including the small DockQ loss on 8phb.
 
 All three configurations used level 2, ten recycles, five samples and 200 steps. From C371, the [timing log](benchmarks/ob0-warp-calls.csv) records only the settings affected by each change. [C374](benchmarks/openbind0-dockq.md#c374-sparse-attention-in-16-bit) changes only the 16-bit sparse schedule from 769 tokens. On the hard complex 8fxv, 40 of 60 seeds yielded an acceptable pose, down from 50 with C373. [C373 kept the query’s own tile](benchmarks/openbind0-dockq.md#c373-sparse-attention-in-16-bit) and reduced [predictions with flagged backbone bonds](benchmarks/ob0-c373-spatt16-bonds.csv) from 17 to 4 of 1,380 in an equivalent-setting check, matching the dense count. C370 used [equivalent settings](BENCHMARK.md#dense-and-sparse-attention) before `--spatt` was available. The [C370 accuracy check](benchmarks/openbind0-dockq.md#c370-options-against-dense-attention) compares each option with dense attention. **Both sparse settings remain experimental.** In 16-bit, mean top-ranked DockQ changed by +0.0004 against dense and the acceptable share fell by 1.77 percentage points. The [share interval](benchmarks/ob0-c374-spatt16-shares.csv) allows a loss of 5.66 points. In 8-bit, mean DockQ across all five samples fell by 0.0131 across 18 seeds on 23 complexes. The latest [DockQ comparison against stock](benchmarks/openbind0-dockq.md#change-from-december-8-stock) covers C352.
 
@@ -94,7 +96,7 @@ The [December 26 update](https://github.com/sokrypton/colabfold-agents/issues/5#
 
 | Model | 16-bit | 8-bit | Trunk passes | Samples | Steps per sample | Setup page |
 |---|---:|---:|---:|---:|---:|---:|
-| OpenBind-0 | **2.61×** ✓ Met | **3.87×** Open | 11 | 5 | 200 | 46 |
+| OpenBind-0 | **2.61×** ✓ Met | **3.87×** ✓ Met | 11 | 5 | 200 | 46 |
 | Boltz-2 | 2.53× | 2.53× † | 11 | 5 | 200 | 70 |
 | Chai-1 ¶ | 3.95× | 3.95× † | 11 | 5 | 200 | 74 |
 | ColabFold (AF2-Multimer v3) ¶ | 2.34× | 2.94× | 21 | — | — | 86 |
