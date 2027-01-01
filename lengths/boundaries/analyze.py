@@ -26,8 +26,12 @@ def read(bits):
     count, digest = PINS[bits]
     raw = source.read_bytes().replace(b"\r\n", b"\n")
     require(hashlib.sha256(raw).hexdigest() == digest, f"Unexpected {bits}-bit source")
+    return validate(bits, csv.DictReader(io.StringIO(raw.decode())), count)
+
+
+def validate(bits, records, count):
     by_length = {}
-    for r in csv.DictReader(io.StringIO(raw.decode())):
+    for r in records:
         n = int(r["tokens"])
         require(r["mode"] == f"{bits}bit_dense" and n > 0 and n not in by_length, f"Unexpected {bits}b {n}")
         require(r["rc"] == r["warnings"] == r["redo"] == "0", f"Check failed run {bits}b {n}")
@@ -50,6 +54,21 @@ def change(lo, hi):
     return (hi / lo - 1) * 100
 
 
+def pair(b, n, by_length, common):
+    before, after = by_length[n], by_length[n + 1]
+    r = dict(precision_bits=b, tokens_before=n, tokens_after=n+1, paired_bits=int(n in common),
+             crosses_64=int(n % 64 == 0), crosses_128=int(n % 128 == 0))
+    for stage in PHASES:
+        lo, hi = before[0, stage], after[0, stage]
+        r[stage+"_before_ms"] = f"{lo:.2f}"
+        r[stage+"_after_ms"] = f"{hi:.2f}"
+        r[stage+"_delta_ms"] = f"{hi-lo:.2f}"
+        r[stage+"_change_pct"] = f"{change(lo, hi):.5f}"
+    for j in (2, 3):
+        r[f"call{j}_change_pct"] = f"{change(before[j, 'total'], after[j, 'total']):.5f}"
+    return r
+
+
 def compare():
     runs = {b: read(b) for b in PINS}
     starts = {b: {n for n in lengths if n + 1 in lengths} for b, lengths in runs.items()}
@@ -58,18 +77,7 @@ def compare():
     result, summary = [], []
     for b, by_length in runs.items():
         for n in sorted(starts[b]):
-            before, after = by_length[n], by_length[n + 1]
-            r = dict(precision_bits=b, tokens_before=n, tokens_after=n+1, paired_bits=int(n in common),
-                     crosses_64=int(n % 64 == 0), crosses_128=int(n % 128 == 0))
-            for stage in PHASES:
-                lo, hi = before[0, stage], after[0, stage]
-                r[stage+"_before_ms"] = f"{lo:.2f}"
-                r[stage+"_after_ms"] = f"{hi:.2f}"
-                r[stage+"_delta_ms"] = f"{hi-lo:.2f}"
-                r[stage+"_change_pct"] = f"{change(lo, hi):.5f}"
-            for j in (2, 3):
-                r[f"call{j}_change_pct"] = f"{change(before[j, 'total'], after[j, 'total']):.5f}"
-            result.append(r)
+            result.append(pair(b, n, by_length, common))
         for scope, group in (("common", common), ("all", starts[b])):
             for boundary in (True, False):
                 ns = sorted(n for n in group if (n % 64 == 0) == boundary)
@@ -91,6 +99,75 @@ def write(name, data, check):
         require((HERE / name).read_text() == buf.getvalue(), f"Stale {name}")
     else:
         (HERE / name).write_text(buf.getvalue())
+
+
+def supplement(name, digest):
+    raw = (HERE / name).read_bytes().replace(b"\r\n", b"\n")
+    require(hashlib.sha256(raw).hexdigest() == digest, f"Unexpected {name}")
+    return list(csv.DictReader(io.StringIO(raw.decode())))
+
+
+def long_pairs():
+    extra = supplement("long-calls.csv", "a87a5bd24e7953aa42f85fb67e1b4a02f3217ba9f03cba46fea511c8bfc0f8df")
+    # Preserve the original sample and its medians. These are additional jobs.
+    lengths = {b: validate(b, [r for r in extra if r["mode"] == f"{b}bit_dense"], count)
+               for b, count in ((8, 8), (16, 11))}
+    require(sum(map(len, lengths.values())) == len(extra), "Unknown precision")
+    starts = {b: {n for n in jobs if n+1 in jobs} for b, jobs in lengths.items()}
+    require(starts == {8: {1472, 1536, 2048}, 16: {1536, 2048, 2049}}, "Long pairs")
+    common = set.intersection(*starts.values())
+    return [pair(b, n, jobs, common) for b, jobs in lengths.items() for n in sorted(starts[b])]
+
+
+def check_cap():
+    rows = supplement("cap-2048.csv", "219360724fd5fa7ef4b34d6b76ad6cdf1ffd0d150a6f63f087dd50c9161c3bc3")
+    require([r["fast_max16"] for r in rows] == ["default", "2047", "2047", "default"], "Arm order")
+    require(all(r["tokens"] == "2048" and r["precision_bits"] == "16" and r["redo"] == "0"
+                for r in rows), "Unexpected cap control")
+    hashes = [r["md5_prefix"] for r in rows]
+    require(hashes == hashes[::-1] and hashes[0] != hashes[1], "Check the changed output")
+    for phase in ("trunk", "total"):
+        a, b, c, d = (D(r[f"mean_{phase}_ms"]) for r in rows)
+        print(f"Fixed 2,048, 16-bit {phase} change {change(a+d, b+c):+.2f}%")
+
+
+def render_long(rows):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+
+    color = {8: "#007665", 16: "#6537BD"}
+    ink, sub = "#102D43", "#456176"
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.55), facecolor="white", sharey=True)
+    fig.subplots_adjust(left=.162, right=.97, top=.74, bottom=.18, wspace=.1)
+    fig.text(.03, .90, "One more token on GH200", fontsize=19, weight="bold", color=ink)
+    fig.text(.97, .90, "OpenBind-0   /   Dense", fontsize=12, ha="right", color=sub)
+    for ax, stage, heading in zip(axes, ["total", "trunk"], ["Whole job", "Trunk"]):
+        ax.set_title(heading, fontsize=13, color=ink, weight="bold", loc="left", pad=9)
+        ax.set_xlim(0, 98)
+        ax.set_xticks([0, 20, 40, 60, 80])
+        ax.xaxis.set_major_formatter(PercentFormatter(100, decimals=0))
+        ax.set_ylim(-.5, 3.5)
+        ax.set_yticks([3, 2, 1, 0], ["1,408 → 1,409", "1,472 → 1,473", "1,536 → 1,537", "2,048 → 2,049"])
+        ax.set_axisbelow(True)
+        ax.grid(axis="x", color="#DFE8EC")
+        ax.spines[:].set_visible(False)
+        ax.tick_params(length=0, colors=sub, labelsize=11, pad=7)
+        for y, n in enumerate([2048, 1536, 1472, 1408]):
+            for bits, off in [(8, .17), (16, -.17)]:
+                rec = next((r for r in rows if r["tokens_before"] == n and r["precision_bits"] == bits), None)
+                if rec is None:
+                    ax.text(1.1, y+off, "No 16-bit timing", va="center", fontsize=10, color=sub)
+                    continue
+                value = float(rec[stage+"_change_pct"])
+                ax.barh(y+off, value, .27, color=color[bits])
+                ax.text(value+1.1, y+off, f"+{value:.1f}%", va="center", fontsize=10, color=color[bits])
+    fig.text(.035, .037, "8-bit", fontsize=11, weight="bold", color=color[8])
+    fig.text(.105, .037, "16-bit", fontsize=11, weight="bold", color=color[16])
+    fig.text(.20, .037, "Increase in warm time across each pair. The fast path ends at 2,048.", fontsize=11, color=sub)
+    fig.savefig(HERE / "long-pairs.png", dpi=150, facecolor="white")
+    plt.close(fig)
 
 
 def render(rows, medians):
@@ -153,8 +230,12 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true", help="Verify the source and tables without rendering")
     args = parser.parse_args()
     changes, medians = compare()
+    extra = long_pairs()
+    write("long-pairs.csv", extra, args.check)
+    check_cap()
     write("pairs.csv", changes, args.check)
     write("medians.csv", medians, args.check)
     print(f"Verified {len(changes)} adjacent comparisons across both sweeps.")
     if not args.check:
         render(changes, medians)
+        render_long(changes + extra)

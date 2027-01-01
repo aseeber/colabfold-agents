@@ -1,0 +1,5 @@
+process,tokens,precision_bits,fast_max16,redo,mean_trunk_ms,mean_diffusion_ms,mean_confidence_ms,mean_total_ms,md5_prefix
+1,2048,16,default,0,18470.9,2438.8,628.0,21540.2,d0be01af
+2,2048,16,2047,0,24226.2,2449.0,826.6,27504.6,ad3ad108
+3,2048,16,2047,0,24213.5,2439.6,823.4,27479.1,ad3ad108
+4,2048,16,default,0,18445.3,2435.5,628.9,21512.3,d0be01af

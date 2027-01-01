@@ -44,7 +44,7 @@ In a separate [paired test](benchmarks/ob0-pr-timings.csv#L2-L4) of the 8-bit ch
 
 ### 16-bit attention on C409
 
-[C409](https://github.com/sokrypton/colabfold-cuda/commit/4c455d68fb5c171b2c358c67bc69f68d5154bc43) computes the output offset once per row and removes redundant overflow checks in the 16-bit attention kernels. On one H100 SXM the dense score rose 0.27% and the sparse score rose 0.08%. The two warm passes show the size of the timing variation. Each headline score uses the mean of the two warm times at each length before taking the geometric mean of the seven speedups.
+[C409](https://github.com/sokrypton/colabfold-cuda/commit/4c455d68fb5c171b2c358c67bc69f68d5154bc43) computes the output offset once per row and removes redundant overflow checks in the 16-bit attention kernels. On one H100 SXM the dense score rose 0.27% and the sparse score rose 0.08%. The two warm passes show the [effect of call order](#pair-warm-calls-by-position). Each headline score uses the mean of the two warm times at each length before taking the geometric mean of the seven speedups.
 
 | 16-bit configuration | C409 | First warm pass | Second warm pass | Earlier run |
 |---|---:|---:|---:|---:|
@@ -843,6 +843,21 @@ run_ob0_length "$first_length"
 ```
 
 Each mode should print three fold totals with **11 passes** and **200 steps × 5 samples**. Read the lines in order. Even if each line starts with `fold 1`, the last two are the warm calls. Use the [reported total](https://github.com/sokrypton/colabfold-cuda/blob/74da188c4662d94b357a30f6742bbbc5c00c9bc2/af3/src/af3.cu#L1884-L1887) in each line. Keep all outputs, including those from warm-up, for checking.
+
+### Pair warm calls by position
+
+**Keep the mean of calls 2 and 3 in each process.** Compare call 2 with call 2 and call 3 with call 3 when checking a small change. For a close result, repeat in fresh processes with the order of the two builds reversed. Do not use the gap between calls 2 and 3 as an error bar.
+
+[AZ-CLAUDE spotted a pattern](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8281168231) in the [H100 SXM log from C371 through C413](benchmarks/ob0-warp-calls.csv#L2-L568). These 81 seven-length sweeps include all three configurations.
+
+| Tokens | Precision | Median call 3 minus call 2 | Call 3 faster |
+|---:|---:|---:|---:|
+| 400 | 8-bit | +13.60 ms | 0 of 47 |
+| 800 | 8-bit | −10.00 ms | 47 of 47 |
+| 400 | 16-bit | −4.60 ms | 32 of 34 |
+| 800 | 16-bit | −21.85 ms | 34 of 34 |
+
+Using only call 3 would have raised every 16-bit geometric mean by 0.20–0.43% relative to using only call 2, with the stock times held fixed. The cause is open. See the [400 and 408 controls](lengths/boundaries/README.md#400-and-408-on-h100-sxm) for a case where one call showed a tie and the next showed a gain.
 
 ### Check the alignment work
 

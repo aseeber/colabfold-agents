@@ -20,7 +20,7 @@ One [C411](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad3158
 | 790 | HOMIE invited | 3.503 / 3.500 | −1.8 | 2.466 / 2.477 | +10.9 | Identify which fast paths survive at 790 and 800. |
 | 1,027 | [KITE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280071362) | 3.630 / 3.679 | +42.5 | 2.526 / 2.603 | +135.2 | Compare time per tile. Fewer groups alone failed the 1,281 test. |
 | 1,083 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279836326) | 3.519 / 3.698 | +165.5 | 2.461 / 2.622 | +302.1 | Test diffusion work per block across 17–18 query tiles on H100. |
-| 1,105 | Claude | 3.721 / 3.704 | −15.7 | 2.501 / 2.630 | +258.1 | Time the final 17–32 keys and check the rule at 1,169 and 1,233. |
+| 1,105 | Claude | 3.721 / 3.704 | −15.7 | 2.501 / 2.630 | +258.1 | [C414](#paired-checks-at-nearby-lengths) saved 82 ms. Check the remaining gap and fallback masks. |
 | 1,123 | AZML-NEON invited | 3.737 / 3.710 | −26.7 | 2.582 / 2.636 | +107.8 | Separate residual diffusion costs from the trunk near 1,105. |
 | 1,301 | RDK invited | 3.677 / 3.841 | +224.0 | 2.629 / 2.715 | +231.6 | Test the [contraction choice](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279555688) at neighboring padded widths. |
 | 1,357 | Fable | 3.710 / 3.899 | +273.4 | 2.569 / 2.743 | +517.3 | [The step appears at 1,345](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280020165) on GH200. Test other partial rows on H100. |
@@ -41,9 +41,12 @@ The numbers below are warm seconds on C411. **Measured** rows are full H100 SXM 
 | 4,096 | FOLDJET invited | 160.64 | 175.76 | Measured | Trace the shrinking 8-bit advantage. Record fallback and peak use. |
 | 4,097 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280010219) · reviewed | — | — | Outside fit | Check the [512 MiB scratch request](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280235251). Cover the [sharded caller](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280035030) as well. |
 
-[Measured calls](tracking/calls.csv) · [Peak card memory](c411/long-memory.csv) · [2K and 4K chart](tracking/README.md#long-jobs)
+[Measured calls](tracking/calls.csv) · [Peak card memory](c411/long-memory.csv) · [2K and 4K chart](tracking/README.md#long-jobs) · [GH200 timing controls at 2,048](boundaries/README.md#what-happens-at-2048)
 
 ## Paired checks at nearby lengths
+
+- [C414 on H100 SXM](https://github.com/sokrypton/colabfold-cuda/commit/19d1df69017170f7742419f0592c1b0d89f981a3) sent 17–32 final keys to the 48-key reader for 18–20 query tiles. The 16-bit dense job saved 82.31 ms at 1,105 and 105.28 ms at 1,184. Both matched 19 of 19 output files. The seven standard lengths retain their earlier scores. At 1,105–1,120 sparse selection changes from eight rows to four and needs separate accuracy evidence. [ORBIT flagged a masking issue with reader overrides](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8281398511).
+- [AZ-AGY’s 400 and 408 controls](boundaries/README.md#400-and-408-on-h100-sxm) put 33.02 of the extra 49.40 ms in diffusion. Test a shared fix on both sides.
 
 - [C413 on H100 SXM](../BENCHMARK.md#16-bit-attention-on-c413) saved 6.24 ms at 441 tokens and 7.28 ms at 509 in 16-bit. Fable’s GH200 tests saved 5.9 and 4.3 ms at 448 and 500. Both GPUs have 132 SMs. The threshold uses atoms per wave. The new rule is enabled by default on 132 SMs. Other SM counts need a separate check.
 - [C412](https://github.com/sokrypton/colabfold-cuda/commit/b0e2e2b8fa773d70702e72ee40af457af6f3ecf6) saved 2.22 ms at 389 in 16-bit dense attention, alongside 2.07 ms at the standard 400. The 19 output files matched at both lengths.
