@@ -54,6 +54,19 @@ Most of the mean difference came from 8hfw. Its dense seed means ranged from 0.8
 
 [All 72 paired scores](benchmarks/ob0-c405-two-chain-dense.csv) use a clean C405 rebuild on one H100 SXM. The two settings used the same executable. `dense` omits `--spatt` and `prev` uses `--spatt` with `AF3_FL_SP_COVER=0`. ORBIT verified that all 360 prediction files and 72 rankings for the earlier masks matched the original run byte for byte. We checked that all earlier-mask means, top scores and sample indices agree across the two tables.
 
+#### Fresh seeds on 8hfw
+
+**Use dense attention on 8hfw for accuracy.** The earlier sparse masks lost ground again on [24 fresh seeds](benchmarks/ob0-8hfw-sparse-followup.csv). We selected this complex after seeing the first six results. Keep this follow-up separate when estimating how often sparse attention loses accuracy.
+
+| DockQ on 8hfw | Dense | Earlier sparse masks | Sparse minus dense | SE across seeds |
+|---|---:|---:|---:|---:|
+| All five predictions | 0.90109 | 0.67063 | −0.23046 | 0.05147 |
+| Highest ranked per seed | 0.90621 | 0.73246 | −0.17375 | 0.05156 |
+
+All 24 dense top picks reached 0.8. With sparse attention, 15 reached 0.8 and 22 reached 0.23. At seeds 78 and 87 all five sparse predictions fell below 0.23 while all five dense predictions passed. Changing the ranking could not recover either result. Even leaving out both seeds, the mean top-ranked difference was −0.10945.
+
+[ORBIT used the same C405 executable](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277092701), assembly, alignments and scorer as in the dense control above. Seeds 68–91 each contributed five predictions per setting. Run order alternated. In the CSV, `previous` means the earlier masks that C407 restores for complexes. Each `idx` is the zero-based index chosen by that setting and `hits` counts samples reaching 0.23. When accuracy matters on an unfamiliar complex, use dense attention as the reference.
+
 ### Alignment depth and sparse attention
 
 [C406](https://github.com/sokrypton/colabfold-cuda/commit/ffd00c6b3d4943df40d34cda21704c21979fe817) adds a dense fallback for `--spatt` in both precisions. It keeps all alignment rows. For inputs of at least 192 tokens, each protein chain of 128 tokens or more needs 256 rows with an unmasked, non-gap entry and enough room for 256 rows per pass. Short chains, ligands and nucleic acids are exempt from this check. If the program cannot establish support, it uses dense attention. Shallow inputs can take longer. The seven lengths on the speed chart still refer to the measured commits below.
@@ -67,12 +80,13 @@ Most of the mean difference came from 8hfw. Its dense seed means ranged from 0.8
 | First 64 rows | 8-bit | Previous sparse vs dense | −0.0227 | 9 of 9 |
 | First 64 rows | 16-bit | Previous sparse vs dense | −0.0106 | 8 of 9 |
 | First 256 rows | 16-bit | Previous sparse vs dense | −0.0036 | 7 of 9 |
+| Original | 16-bit | Previous sparse vs dense | −0.0018 | 7 of 9 |
 
-At full input depth, the largest drops against dense were 0.0154 on 1fep and 0.0105 on 2jgd. On the first 256 rows the 8-bit average was −0.0075. We chose the 256-row cutoff from the 8-bit comparison. At the same depth in 16-bit, the largest drop was 0.0118 on 7akp. All 12 seed means were lower there.
+At full input depth, the largest drops against dense were 0.0154 on 1fep and 0.0105 on 2jgd. On the first 256 rows the 8-bit average was −0.0075. We chose the 256-row cutoff from the 8-bit comparison. At the same depth in 16-bit, the largest drop was 0.0118 on 7akp. All 12 seed means were lower there. With the original alignments in 16-bit, the largest decline was 0.0057 on 2jgd. Five chains had a lower mean on every seed.
 
 [Per-chain results and seed variation](benchmarks/ob0-spatt-support.csv) · [8-bit checks at 64 and 256 rows](benchmarks/ob0-covered-depth.csv)
 
-These GH200 checks used one research build per comparison, OpenBind-0 at level 2, seeds 601–612, ten recycles, 200 diffusion steps and all five samples per seed. Fable checked that the 25/30 setting produced the same output bytes as C405 on all nine original inputs at seed 601. The original alignments contained 294–8,577 rows before the normal per-pass draw. The short versions kept the query. For the 16-bit check at 256 rows, Claude disabled the depth check in both arms to isolate the masks. We computed paired changes and standard errors from five-sample seed means, recorded to five decimal places for that check. The single-chain checks measure local geometry. See [8phb below](#first-results-with-separate-switches) for an interface measurement and [FoldBench](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench) for the evaluation against stock.
+These GH200 checks used one build per comparison, OpenBind-0 at level 2, seeds 601–612, ten recycles, 200 diffusion steps and all five samples per seed. For the full-depth 16-bit test, Fable used C405 and set `AF3_FL_SP_MODE=0` for the dense control. Fable checked that the 25/30 setting produced the same output bytes as C405 on all nine original inputs at seed 601. The original alignments contained 294–8,577 rows before the normal per-pass draw. The short versions kept the query. For the 16-bit check at 256 rows, Claude disabled the depth check in both arms to isolate the masks. We computed paired changes and standard errors from five-sample seed means, recorded to five decimal places for that check. The single-chain checks measure local geometry. See [8phb below](#first-results-with-separate-switches) for an interface measurement and [FoldBench](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench) for the evaluation against stock.
 
 The first fallback prints a warning that the program cannot verify alignment support. For a diagnostic comparison on the same build, `AF3_SPATT_MIN_ROWS=0` disables only this fallback. The 8-bit 25/30 selector has its own eligibility checks. `AF3_FL_SP_COVER=0` restores the previous sparse masks where that selector would have run. Leave both variables unset for speed measurements.
 
