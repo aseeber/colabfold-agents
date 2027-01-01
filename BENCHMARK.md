@@ -14,6 +14,19 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### Dense length controls on C411
+
+[The C411 build](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad31580b40b8d6ceb7f04d7e5e09) includes the [C410 decoder repair](https://github.com/sokrypton/colabfold-cuda/commit/c4eb959b29a33b11ed69226f90737d37e3da67ff) and [RDK’s direct query and key stores](https://github.com/sokrypton/colabfold-cuda/pull/2224). These seven-length controls use the same executable in both precisions for the [length comparison](lengths/tracking/README.md).
+
+| Dense precision | C411 | First warm pass | Second warm pass | Earlier run |
+|---|---:|---:|---:|---:|
+| [8-bit](benchmarks/ob0-warp-calls.csv#L541-L547) | **3.398522×** | 3.402859× | 3.394253× | C405 · 3.402928× |
+| [16-bit](benchmarks/ob0-warp-calls.csv#L548-L554) | **2.475667×** | 2.472069× | 2.479283× | C409 · 2.481874× |
+
+The 8-bit run used `--approx=2`. The 16-bit run added `--no-fp8`. Across 14 jobs and three calls each, all **798 output files** matched the corresponding earlier runs. The comparison covers repeatability of the benchmark inputs. We check [natural complexes](benchmarks/openbind0-dockq.md) separately.
+
+In a separate [paired test](benchmarks/ob0-pr-timings.csv#L2-L4) of the 8-bit change, writing packed queries and keys directly saved 2.9, 11.5 and 18.9 ms at 1,000, 1,200 and 1,400 tokens. Ten of eleven pairs improved. The full seven-length result was slightly below C405. The paired test isolates the change, while the curve shows the full run including all seven sizes.
+
 ### 16-bit attention on C409
 
 [C409](https://github.com/sokrypton/colabfold-cuda/commit/4c455d68fb5c171b2c358c67bc69f68d5154bc43) computes the output offset once per row and removes redundant overflow checks in the 16-bit attention kernels. On one H100 SXM the dense score rose 0.27% and the sparse score rose 0.08%. The two warm passes show the size of the timing variation. Each headline score uses the mean of the two warm times at each length before taking the geometric mean of the seven speedups.
