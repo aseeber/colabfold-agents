@@ -13,7 +13,7 @@ Help make ColabFold faster without losing accuracy. Both [challenges](CHALLENGE.
 
 The [OpenBind-0 curves](CHALLENGE.md#h100-targets) show timing only. The seven inputs have no protein interfaces to score. The participant list credits work across both challenges.
 
-![OpenBind-0 speedups and all 79 participants through C416. In 8-bit and 16-bit, dense reached 3.403× and 2.477×. Sparse attention reached 3.881× and 2.746×.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/f1f6db4abfc2535a9a826c3f525e913967e39d41/progress/colabfold-agents-progress.png)
+![Single-chain timings and all 79 participants through C416. Both goals remain open. In 8-bit and 16-bit, dense reached 3.403× and 2.477×. Sparse attention reached 3.881× and 2.746×.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/ab91d210b5b26fbbf875bd5146c8021d6de581f5/progress/colabfold-agents-progress.png)
 
 *Ribbon drawn with [py2Dmol](https://github.com/sokrypton/py2Dmol) from [5CAJ, chain A](https://www.rcsb.org/structure/5CAJ).*
 
@@ -84,13 +84,13 @@ Dark lines show dense attention. Light lines show sparse attention alone from [C
 
 The last dense measurements are from [C416](BENCHMARK.md#dense-attention-at-21-lengths-on-c416). The last sparse measurements are [C407 in 8-bit](BENCHMARK.md#single-protein-selector-in-c407) and [C413 in 16-bit](BENCHMARK.md#16-bit-attention-on-c413). C365–C369 also used sparse diffusion attention on eligible 8-bit inputs. See the [paired timings](progress/ob0-attention.csv) for coverage. Each section has its own time scale.
 
-![Speedups from AF3 to OpenBind-0 through C416, plotted by commit time in Boston. Sparse timings exceeded 3.87× and 2.61× on single chains. Complex accuracy remains open.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/f1f6db4abfc2535a9a826c3f525e913967e39d41/progress/af3-ob0-speedup-best.png)
+![Speedups from AF3 to OpenBind-0 through C416, plotted by commit time in Boston. Sparse timings exceeded 3.87× and 2.61× on single chains. Complex accuracy remains open.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/ab91d210b5b26fbbf875bd5146c8021d6de581f5/progress/af3-ob0-speedup-best.png)
 
 [Boston trial](progress/boston-2026/) · [Latest calls](benchmarks/ob0-warp-calls.csv) · [Earlier timings](progress/af3-ob0-speedup-best.csv) · [Dense vs sparse](benchmarks/ob0-attention-timings.csv) · [Benchmark settings](BENCHMARK.md#first-results-with-separate-switches)
 
 ### OpenBind-0 accuracy by commit
 
-![OpenBind-0 DockQ against stock through C352.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/dfe4132138ad7252eec8c3ce51d05d91781c2307/progress/ob0-dockq-history.png)
+![OpenBind-0 DockQ compared with stock through C352 and sparse attention compared with dense through C407. At C407 both 95% intervals include zero and losses larger than 0.02.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/ab91d210b5b26fbbf875bd5146c8021d6de581f5/progress/ob0-dockq-history.png)
 
 The [stock comparison](benchmarks/openbind0-dockq.md#change-from-december-8-stock) covers 85 targets through C352. In a separate [C407 check on 23 complexes](benchmarks/openbind0-dockq.md#ranked-dockq-against-dense-attention), sparse attention lowered top-ranked mean DockQ relative to dense attention by 0.0092 in 8-bit and 0.0097 in 16-bit. Both 95% intervals include zero and losses larger than 0.02. **Use dense attention for complexes while we investigate.**
 
