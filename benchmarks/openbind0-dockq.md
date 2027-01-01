@@ -28,9 +28,11 @@ At C349, the five interfaces of 8wt6 contribute −0.00787 to the overall 16-bit
 
 ## Change from December 8 stock
 
-![8-bit first clears the mean DockQ limit at C340. At C342 both main settings clear it. C345 clears the mean DockQ check at both precisions. C349 and C352 clear the limit in 8-bit. Both 16-bit intervals cross the limit. The middle panel compares C370 sparse attention and diffusion ToMA separately with the corresponding dense control at each precision. Later attention checks have separate controls.](../progress/ob0-dockq-history.png)
+![Upper panel compares top-ranked DockQ against December 8 stock through C352. Lower panel compares sparse and dense attention on 23 complexes through C407.](../progress/ob0-dockq-history.png)
 
-[Download the means, paired changes and 95% intervals](ob0-dockq-history.csv). The top panel shows the unmerged settings through C352. The CSV also preserves historical experiments. The labels identify the corresponding speed settings. Asterisks mark C349 and C352. Both combine new runs and earlier predictions for unchanged inputs. C343 made no arithmetic change without merging, so the chart does not repeat the main scores.
+[Download the stock comparison](ob0-dockq-history.csv) · [Sparse and dense scores](ob0-dockq-vs-dense.csv) · [Earlier all-sample and attention checks](https://github.com/sokrypton/colabfold-agents/blob/64e7e5737c7f4fd3164f2a3a346306f9a02b2eda/progress/ob0-dockq-history.png)
+
+The top panel shows the unmerged settings through C352. The CSV also preserves historical experiments. The labels identify the corresponding speed settings. Asterisks mark C349 and C352. Both combine new runs and earlier predictions for unchanged inputs. C343 made no arithmetic change without merging, so the chart does not repeat the main scores.
 
 The intervals below are paired 95% confidence intervals. A positive change favors the candidate. Each row compares the same 132 interfaces across 85 targets. All rows use seeds 50–55.
 
@@ -67,7 +69,22 @@ These checks isolate the effects of the options on 45 interfaces. The [compariso
 
 [Download the eight estimates and intervals](ob0-dockq-vs-dense.csv) · [Recompute from the sample scores](plot_dockq_checks.py)
 
-From the repository root, run `python3 benchmarks/plot_dockq_checks.py --check` to verify the table using only the standard library. Omit `--check` to regenerate the table and figure with Matplotlib.
+From the repository root, run `python3 benchmarks/plot_dockq_checks.py --check` to verify the table using only the standard library. Omit `--check` to regenerate the table and both figures with Matplotlib. The upper panel of the history figure reads the [stock estimates](ob0-dockq-history.csv).
+
+### Could selecting a different sample recover the lost hits?
+
+[ORBIT counted](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8284080390) cases where the top-ranked dense prediction reached DockQ 0.23 on an interface and the top-ranked sparse prediction missed. We also counted the reverse. A different choice among the five samples can only help when at least one contains a hit.
+
+| C407 | Hits lost with sparse | No hit in any sparse sample | Hits gained with sparse | No hit in any dense sample for those gains |
+|---|---:|---:|---:|---:|
+| 8-bit | 11 | 7 | 9 | 7 |
+| 16-bit | 20 | 16 | 5 | 2 |
+
+Each row covers 45 interfaces across 12 seeds. Several interfaces can belong to the same complex. [Requiring a single prediction to pass every interface](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8284154396), the top-ranked count changed from 126 to 127 of 276 in 8-bit and from 127 to 122 in 16-bit. Those counts can hide large changes in mean quality. On 8iqa all 12 top picks passed in both 8-bit runs despite the drop in mean DockQ.
+
+### Coverage near 600 tokens
+
+All three members of the 23-complex panel at 577–768 tokens failed to reach 0.23 on every interface together on any of the ten [stock H100 seeds](openbind0-seed-difficulty.md). The wider [stock set](ob0-stock-difficulty.csv) has seven cases in that range with ten hits in ten seeds. Check active sparse passes on reliable controls as well as [8hfw](../BENCHMARK.md#fresh-seeds-on-8hfw), which is absent from the panel. A run that switches back to dense may tell us little about the proposed sparse rule.
 
 ## C407 sparse attention in 8-bit
 
