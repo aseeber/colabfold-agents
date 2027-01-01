@@ -14,6 +14,17 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### 16-bit attention on C409
+
+[C409](https://github.com/sokrypton/colabfold-cuda/commit/4c455d68fb5c171b2c358c67bc69f68d5154bc43) computes the output offset once per row and removes redundant overflow checks in the 16-bit attention kernels. On one H100 SXM the dense score rose 0.27% and the sparse score rose 0.08%. The two warm passes show the size of the timing variation. Each headline score uses the mean of the two warm times at each length before taking the geometric mean of the seven speedups.
+
+| 16-bit configuration | C409 | First warm pass | Second warm pass | Earlier run |
+|---|---:|---:|---:|---:|
+| [Dense](benchmarks/ob0-warp-calls.csv#L527-L533) | **2.481874×** | 2.478082× | 2.485691× | C408 · 2.475108× |
+| [Sparse attention](benchmarks/ob0-warp-calls.csv#L534-L540) | **2.746689×** | 2.741011× | 2.752398× | C405 · 2.744440× |
+
+Both used `--no-fp8 --approx=2`. Only the sparse run added `--spatt`. All **798 files** matched the corresponding earlier runs byte for byte, including all five samples, confidence outputs and rankings across three calls at each length. No timed call retried. In a separate overflow check on 8hfw at seed 76 with `--spatt` and `AF3_FL_SP_LATE16_MINN=577`, both C408 and C409 retried in FP32 and produced identical files. The 8-bit scores are unchanged from their own measured commits.
+
 ### Dense 16-bit timing on C408
 
 [The seven lengths](benchmarks/ob0-warp-calls.csv#L520-L526) reached **2.475108×** on one H100 SXM with `--no-fp8 --approx=2`. The two warm passes scored 2.470666× and 2.479575× separately. Mean warm time fell at all seven lengths compared with C396 (2.468462×). All 399 output files matched C396 byte for byte across three calls per length.
