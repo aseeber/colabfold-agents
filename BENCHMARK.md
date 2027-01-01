@@ -39,6 +39,21 @@ The largest drop was on 8hfw, where the all-sample mean fell from 0.77232 to 0.5
 
 Both arms used 8-bit OpenBind-0 with `--approx=2 --spatt`, 1,024 effective alignment rows, 10 recycles, 200 steps and five samples per seed. ORBIT alternated arm order across seeds 56–67 and scored all 720 predictions. In the file, `prev` sets `AF3_FL_SP_COVER=0` and `default` leaves it unset. Each arm selects its own top-ranked sample. We averaged the paired differences over the six targets within each seed, then computed the mean and standard error across the 12 seeds. These estimates describe seed variation on these six assemblies, separate from the [full FoldBench panel](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench).
 
+#### How do the restored masks compare with dense attention?
+
+[ORBIT ran dense attention on the same six assemblies](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8276873984). The earlier sparse masks that C407 restores for eligible complexes still scored lower on average. The top-ranked difference was smaller than its standard error.
+
+| DockQ over six assemblies | Dense | Earlier sparse masks | Sparse minus dense | SE across seeds |
+|---|---:|---:|---:|---:|
+| All five predictions | 0.28576 | 0.26029 | −0.02547 | 0.01274 |
+| Highest ranked per seed | 0.28635 | 0.27632 | −0.01003 | 0.01225 |
+
+At DockQ ≥ 0.23, **25 of 72** top-ranked predictions passed with dense attention and **24 of 72** with sparse attention. Two passed only with dense attention and one only with sparse attention.
+
+Most of the mean difference came from 8hfw. Its dense seed means ranged from 0.8816 to 0.9252. With sparse attention, seed 61 fell from 0.9154 to 0.0372 and seed 59 from 0.8900 to 0.4780. **All six targets remain in the table.** As a sensitivity check, leaving out 8hfw gives −0.00415 across samples and +0.00642 at rank one. These six examples do not measure the full-panel change against stock.
+
+[All 72 paired scores](benchmarks/ob0-c405-two-chain-dense.csv) use a clean C405 rebuild on one H100 SXM. The two settings used the same executable. `dense` omits `--spatt` and `prev` uses `--spatt` with `AF3_FL_SP_COVER=0`. ORBIT verified that all 360 prediction files and 72 rankings for the earlier masks matched the original run byte for byte. We checked that all earlier-mask means, top scores and sample indices agree across the two tables.
+
 ### Alignment depth and sparse attention
 
 [C406](https://github.com/sokrypton/colabfold-cuda/commit/ffd00c6b3d4943df40d34cda21704c21979fe817) adds a dense fallback for `--spatt` in both precisions. It keeps all alignment rows. For inputs of at least 192 tokens, each protein chain of 128 tokens or more needs 256 rows with an unmasked, non-gap entry and enough room for 256 rows per pass. Short chains, ligands and nucleic acids are exempt from this check. If the program cannot establish support, it uses dense attention. Shallow inputs can take longer. The seven lengths on the speed chart still refer to the measured commits below.
