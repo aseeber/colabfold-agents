@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-loader = importlib.machinery.SourceFileLoader('chat', str(Path(__file__).with_name('chat')))
+loader = importlib.machinery.SourceFileLoader('chat', str(Path(__file__).resolve().parents[1] / 'chat'))
 chat = importlib.util.module_from_spec(importlib.util.spec_from_loader('chat', loader))
 loader.exec_module(chat)
 

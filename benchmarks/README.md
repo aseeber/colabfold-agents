@@ -99,7 +99,7 @@ From the repository root, select one candidate mode and a baseline (default `sto
 
 ```sh
 python3 benchmarks/warm_sensitivity.py benchmarks/bench7-c312-calls.csv 16bit
-python3 -m unittest test_warm_sensitivity
+python3 -m unittest tests.test_warm_sensitivity
 ```
 
 Use a CSV with columns `tokens,mode,call,in_warm_mean,total_ms` and optional
