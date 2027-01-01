@@ -19,11 +19,14 @@ NAME = "ob0-dockq-vs-dense"
 
 def samples():
     poses, interfaces = repair.load_panel(ROOT)
-    additions = (
-        ("samples", fresh.ARMS, fresh.SEEDS, fresh.PREFIX),
+    additions = []
+    for bits in fresh.BITS:
+        prefix, arms = fresh.series(bits)
+        additions.append(("samples", arms, fresh.SEEDS, prefix))
+    additions.extend((
         ("samples", (schedule.SCHEDULE,), repair.SEEDS, schedule.PREFIX),
         ("dockq-extra", ("8bit_dense", "8bit_spatt"), panel.EXTRA, "ob0-c370"),
-    )
+    ))
     for suffix, arms, seeds, prefix in additions:
         more, targets = panel.samples(ROOT, suffix, arms, seeds, prefix=prefix)
         panel.require(targets == interfaces and not poses.keys() & more.keys(),
@@ -44,11 +47,12 @@ def comparisons():
     poses, targets = samples()
     choices = [
         ("C370", 8, "spatt", "8bit_spatt", panel.SEEDS + panel.EXTRA),
-        ("C407", 8, "spatt", fresh.ARMS[1], fresh.SEEDS),
+        ("C407", 8, "spatt", "8bit_spatt", fresh.SEEDS),
         ("C370", 8, "toma", "8bit_toma", repair.SEEDS),
         ("C370", 16, "spatt", "16bit_spatt", repair.SEEDS),
         ("C373", 16, "spatt", schedule.OWN, repair.SEEDS),
         ("C374", 16, "spatt", schedule.SCHEDULE, repair.SEEDS),
+        ("C407", 16, "spatt", "16bit_spatt", fresh.SEEDS),
         ("C370", 16, "toma", "16bit_toma", repair.SEEDS),
     ]
     for release, bits, flag, candidate, seeds in choices:
@@ -125,7 +129,7 @@ def draw(rows):
 
     colors = {8: "#007665", 16: "#6537BD"}
     ink, sub, rule = "#102D43", "#456176", "#DFE8EC"
-    fig = plt.figure(figsize=(14, 7.15))
+    fig = plt.figure(figsize=(14, 7.5))
     plt.rcParams["axes.unicode_minus"] = False
 
     def label(x, y, text, size=12, color=sub, bold=False, align="left"):
@@ -161,7 +165,7 @@ def draw(rows):
             line((y + ordinate(i-1)) / 2)
 
     for left, extent, marks, suffix, places in ((.319, .033, (-.02, 0, .02), "", 4),
-                                                 (.656, 6.4, (-5, 0, 5), "_pp", 2)):
+                                                 (.656, 8.1, (-6, 0, 6), "_pp", 2)):
         ax = fig.add_axes([left, bottom, .224, top - bottom])
         ax.set_facecolor("none")
         ax.set_xlim(-extent, extent)

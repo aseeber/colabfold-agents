@@ -115,11 +115,11 @@ C365–C369 also used sparse diffusion attention on eligible 8-bit inputs. See t
 
 ### OpenBind-0 accuracy by commit
 
-![OpenBind-0 DockQ against stock through C352. On 23 complexes the all-sample mean with C374 sparse attention in 16-bit was 0.0050 below dense. C370 sparse in 8-bit averaged 0.0131 below dense.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/dfe4132138ad7252eec8c3ce51d05d91781c2307/progress/ob0-dockq-history.png)
+![OpenBind-0 DockQ against stock through C352.](https://raw.githubusercontent.com/sokrypton/colabfold-agents/dfe4132138ad7252eec8c3ce51d05d91781c2307/progress/ob0-dockq-history.png)
 
-The [stock comparison](benchmarks/openbind0-dockq.md#change-from-december-8-stock) covers 85 targets through C352. On 23 complexes, [C374 in 16-bit sparse mode](benchmarks/openbind0-dockq.md#c374-sparse-attention-in-16-bit) changed top-ranked mean DockQ by +0.0004 against dense attention. The share of acceptable interfaces fell by 1.77 percentage points. **Sparse attention remains experimental in both precisions.**
+The [stock comparison](benchmarks/openbind0-dockq.md#change-from-december-8-stock) covers 85 targets through C352. In a separate [C407 check on 23 complexes](benchmarks/openbind0-dockq.md#ranked-dockq-against-dense-attention), sparse attention lowered top-ranked mean DockQ relative to dense attention by 0.0092 in 8-bit and 0.0097 in 16-bit. **Sparse attention remains experimental in both precisions.**
 
-[Stock scores](benchmarks/ob0-dockq-history.csv) · [C370 options](benchmarks/ob0-c370-current-summary.csv) · [C373 repair](benchmarks/ob0-c373-spatt16-summary.csv) · [C374 schedule](benchmarks/ob0-c374-spatt16-summary.csv) · [Acceptable shares](benchmarks/ob0-c374-spatt16-shares.csv) · [Interchain overlaps](BENCHMARK.md#interchain-overlaps-in-8-bit-diffusion)
+[Stock scores](benchmarks/ob0-dockq-history.csv) · [All comparisons with dense](benchmarks/ob0-dockq-vs-dense.csv) · [C407 in 8-bit](benchmarks/ob0-c407-spatt8-summary.csv) · [C407 in 16-bit](benchmarks/ob0-c407-spatt16-summary.csv) · [Interchain overlaps](BENCHMARK.md#interchain-overlaps-in-8-bit-diffusion)
 
 ## Join the discussion
 

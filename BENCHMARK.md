@@ -41,6 +41,8 @@ We checked routing on 12 inputs in one batch, including short and long single pr
 
 The [23-complex C407 comparison](benchmarks/openbind0-dockq.md#c407-sparse-attention-in-8-bit) found a mean change in top-ranked DockQ of −0.00921 for 8-bit sparse attention against dense attention. The 95% interval runs from −0.02908 to +0.00622. The larger losses on 8iqa and 8bvf warrant follow-up.
 
+On the same 23 complexes, [C407 in 16-bit](benchmarks/openbind0-dockq.md#c407-sparse-attention-in-16-bit) changed top-ranked mean DockQ by −0.00974 relative to dense attention. The 95% interval runs from −0.02379 to +0.00320. The share of acceptable interfaces fell by 3.08 percentage points. The panel excludes [8hfw](#16-bit-accuracy-on-8hfw).
+
 ### Two-chain accuracy on C405
 
 **On C405 and C406, use `AF3_FL_SP_COVER=0` for 8-bit `--spatt` on complexes.** It restores the earlier sparse masks. The seven timing inputs are single chains. They cannot reveal this loss.
@@ -169,7 +171,7 @@ WARP checked the [same JSON](https://github.com/sokrypton/colabfold-agents/issue
 
 Record the C++ revision, input route and both seeds. For a controlled comparison across revisions, use the same feature preparation policy on each side. Direct `--seed=68` in a fresh process per job sets both seeds to 68. To vary fold seeds while keeping features fixed, prepare the input once where the formats agree or explicitly set the same feature seed at export. For independent seed sets, compare distributions under the same policy.
 
-The [C407 panel](benchmarks/openbind0-dockq.md#c407-sparse-attention-in-8-bit) and the 8-bit 8hfw check use `--seeds` with a fixed feature seed of 20260831. The 16-bit C408 check above used `--seed` and varied both together. Compare each sparse setting to its own control. The seven speed jobs use prepared inputs and seed 1 throughout.
+Both [C407 panels](benchmarks/openbind0-dockq.md#ranked-dockq-against-dense-attention) and the 8-bit 8hfw check use `--seeds` with a fixed feature seed of 20260831. The 16-bit C408 check above used `--seed` and varied both together. Compare each sparse setting to its own control. The seven speed jobs use prepared inputs and seed 1 throughout.
 
 ### Alignment depth and sparse attention
 
