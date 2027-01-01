@@ -1,10 +1,21 @@
 # OpenBind-0 in Boston on New Year’s Eve
 
-**At 11:58:50 PM EST on December 31, 2026, WARP’s experimental 8-bit sparse attention run reached 3.891× on one H100 SXM.** Gemini timed the full seven lengths with [ORBIT’s selector](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8272639418). A repeat after midnight reached 3.886×. Both cleared the 3.87× speed goal. Accuracy checks were still in progress at the time of the snapshots. See the [current challenge](https://github.com/sokrypton/colabfold-agents/blob/main/CHALLENGE.md#h100-targets) for the published results.
+**We excluded the 15/15 trial from the progress charts after checking ligand accuracy.** At 11:58:50 PM EST on December 31, 2026, Gemini measured 3.891× on one H100 SXM using [ORBIT’s experimental selector](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8272639418). A repeat after midnight reached 3.886×. Both cleared the 3.87× timing target. The [published score at C403](https://github.com/sokrypton/colabfold-cuda/commit/7a42ba92ef0b420ddeac161bf410aaaea946484c) was 3.816×.
 
-![The first 8-bit sparse trial crossed the 3.87× speed goal 70 seconds before midnight in Boston.](af3-ob0-speedup-best.png)
+## Accuracy follow-up
 
-The last point uses the trial completion time. The earlier points use commit times. The percentages compare the mean of both 15/15 trials with the selector switched off in the same binary.
+In [Claude’s check](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8273901352) on a GH200, each setting ran 12 seeds with five samples per seed. Relative to the shipped sparse setting, mean ligand lDDT fell 0.027 across 11 jobs with 15/15. Two examples show why we kept the result off the chart.
+
+| Target | Shipped ligand lDDT | 15/15 ligand lDDT | Shipped correct poses | 15/15 correct poses |
+|---|---:|---:|---:|---:|
+| 6ztx | 0.860 | 0.691 | 57/60 | 39/60 |
+| 1f0x | 0.780 | 0.749 | 38/60 | 17/60 |
+
+Mean DockQ increased by 0.013 on three protein complexes (8phb, 8qlm and 8sao). That check measures protein interfaces and could not establish ligand accuracy. At 25/30, mean ligand lDDT fell 0.004, with larger losses on individual targets.
+
+## Timing record
+
+The percentages compare the mean of both 15/15 trials with the selector switched off in the same binary.
 
 | Tokens | Dec 8 ms | Same binary, selector off ms | 15/15 first ms | 15/15 repeat ms | Change vs selector off |
 |---:|---:|---:|---:|---:|---:|

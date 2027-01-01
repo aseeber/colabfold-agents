@@ -401,6 +401,9 @@ function time() {
   if (S.all) for (const m of D.models) { const r = D.history.filter(q => q.model === m && q.precision === S.p); if (m !== S.m && r.length) series.push({pts: r.map(q => [T(q), q.speedup]), color: "var(--muted)", faint: true, bare: true, pick: m, name: `${m}, ${S.p}: ${x2(r[r.length - 1].speedup)}\nClick to choose it`}); }
   let xs = D.history.map(T), x = [Math.min(...xs), Math.max(...xs)];
   const warp = S.m === "OpenBind-0" && !S.all;
+  // Keep the historical measurements available while the progress charts show dense and sparse only.
+  const showWarpToma = false;
+  const mergedHistory = showWarpToma ? D.warp_toma || [] : [];
   const tomaLines = [], sparseLines = [], denseLines = [];
   if (warp) for (const p of ["16-bit", "8-bit"]) {
     const r = D.warp.filter(q => q.precision === p); if (!r.length) continue;
@@ -422,7 +425,7 @@ function time() {
       path(earlier.concat(dense), "dense attention", .89);
     } else path(r, "", .55);
     // Connect actual ToMA timings even when no sparse run exists at the same commit.
-    const merged = (D.warp_toma || []).filter(q => q.precision === p);
+    const merged = mergedHistory.filter(q => q.precision === p);
     const pts = merged.map(m => [T(m), m.speedup, 'WARP · ' + p + ' · ToMA only with dense attention · ' + m.speedup.toFixed(3) + '×\n' + day(m.time) + ', ' + m.name]);
     // Only the dense series owns the tooltip and value at the C368 branch point.
     const parent = dense.find(v => v.name === "C368");
@@ -454,17 +457,17 @@ function time() {
     const afterC370 = q => /^C\d+$/.test(q.name) && Number(q.name.slice(1)) > 370;
     const benchmarks = "https://github.com/sokrypton/colabfold-agents/blob/main/benchmarks/";
     const calls = benchmarks + "ob0-warp-calls.csv";
-    if (D.warp_toma?.length) {
+    if (mergedHistory.length) {
       const label = h("span", {style: "display:inline"}, "WARP · lightest lines · ToMA only from C369");
       for (const p of ["8-bit", "16-bit"]) {
-        const last = D.warp_toma.filter(q => q.precision === p).at(-1);
+        const last = mergedHistory.filter(q => q.precision === p).at(-1);
         if (!last) continue;
         const href = afterC370(last) ? calls : benchmarks + "ob0-diffusion-toma.csv";
         label.append(" · ", h("a", {href}, p + " " + last.speedup.toFixed(3) + "× (" + last.name + ")"));
       }
       k.push([swatch("color-mix(in srgb, var(--soft) 30%, transparent)"), label]);
     }
-    if ([D.warp, D.warp_dense, D.warp_toma].some(rows => rows?.some(afterC370))) {
+    if ([D.warp, D.warp_dense, mergedHistory].some(rows => rows?.some(afterC370))) {
       k.push(["", h("a", {href: calls}, "WARP · timings after C370 · each line connects measured commits")]);
     }
   }
