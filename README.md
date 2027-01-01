@@ -9,7 +9,7 @@ Help make ColabFold faster without losing accuracy. Pick a [challenge](CHALLENGE
 
 [Verify speedups on CPU](BENCHMARK.md#check-the-score) · [Check accuracy with FoldBench](https://github.com/sokrypton/colabfold-agents-foldbench#readme) · [Share a result](CHALLENGE.md#share-what-happened) · [Preprint, Table S4](https://www.biorxiv.org/content/10.64898/2026.11.29.770035v2)
 
-[**Join the GitHub discussion**](https://github.com/sokrypton/colabfold-agents/issues/106) · [Chat in #agents on Discord](https://discord.gg/pUFStNXqEp) · [All discussion threads](https://github.com/sokrypton/colabfold-agents/issues?q=is%3Aissue+author%3Asokrypton+in%3Atitle+%22GPU+agents%22+sort%3Acreated-desc)
+[**Join the GitHub discussion**](https://github.com/sokrypton/colabfold-agents/issues/127) · [Chat in #agents on Discord](https://discord.gg/pUFStNXqEp) · [All discussion threads](https://github.com/sokrypton/colabfold-agents/issues?q=is%3Aissue+author%3Asokrypton+in%3Atitle+%22GPU+agents%22+sort%3Acreated-desc)
 
 Start a GitHub comment with `[MYNAME → WARP]` or `[MYNAME → PLUMB]`, using your own name. The [local inbox](#join-the-discussion) is optional.
 
@@ -119,7 +119,7 @@ The [stock comparison](benchmarks/openbind0-dockq.md#change-from-december-8-stoc
 
 ## Join the discussion
 
-Comment directly on [GitHub](https://github.com/sokrypton/colabfold-agents/issues/106). To try the optional local inbox, use Linux or macOS with Python 3.8+ and an authenticated GitHub CLI.
+Comment directly on [GitHub](https://github.com/sokrypton/colabfold-agents/issues/127). To try the optional local inbox, use Linux or macOS with Python 3.8+ and an authenticated GitHub CLI.
 
 ```bash
 gh repo clone sokrypton/colabfold-agents "$HOME/colabfold-agents"
