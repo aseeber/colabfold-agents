@@ -9,15 +9,24 @@ import re
 from statistics import geometric_mean
 
 ROOT = Path(__file__).resolve().parents[1]
+BITS = (8, 16)
+# Pin the measured precisions explicitly. A partial run of a declared panel is an error.
 BUILDS = {
     "C411": ("1c956ea5344cad31580b40b8d6ceb7f04d7e5e09",
-             "71b864ca98de7024866a68795ed267641e9dfa96927e520c991d9b168d250a3b"),
+             "71b864ca98de7024866a68795ed267641e9dfa96927e520c991d9b168d250a3b", BITS),
     "C416": ("30c8faec958fd4e83b3119cd12a33fdbf60e2367",
-             "12da7390ff6c4d302bd0d4b61fafe8c0adfdd95646d7b613a00be8e53d696ec5"),
+             "12da7390ff6c4d302bd0d4b61fafe8c0adfdd95646d7b613a00be8e53d696ec5", BITS),
 }
-LATEST = max(BUILDS, key=lambda tag: int(tag[1:]))
-BITS = (8, 16)
 PANELS = ("standard", "random", "holdout")
+
+
+def modes(tag):
+    """Earlier checkpoints always measured both precisions."""
+    return BUILDS[tag][2] if tag in BUILDS else BITS
+
+
+def latest(bits):
+    return max((tag for tag in BUILDS if bits in modes(tag)), key=lambda tag: int(tag[1:]))
 
 
 def read(path):
@@ -47,7 +56,8 @@ def key(row):
 
 def measurements(release):
     base = ROOT / release.lower()
-    commit, binary = BUILDS[release]
+    commit, binary, measured = BUILDS[release]
+    require(measured in (BITS, (8,), (16,)), f"Bad precision list for {release}")
     jobs = {int(r["tokens"]): r["job_sha256"]
             for r in read(ROOT / "tracking/inputs.csv") + read(ROOT / "c378/draw.csv")}
     old = {key(r): r for r in read(ROOT / "c378/comparison.csv")}
@@ -58,7 +68,12 @@ def measurements(release):
     extra = read(base / "second-draw.csv")
     fixed = [r for r in read(ROOT / "tracking/calls.csv")
              if r["release"] == release and r["panel"] != "long"]
-    require((len(fixed), len(extra), len(bench), len(old)) == (28, 14, 14, 42), "Incomplete panels")
+    count = len(measured)
+    require((len(fixed), len(extra), len(bench), len(old)) == (14 * count, 7 * count, 7 * count, 42),
+            f"Incomplete panels for {release}")
+    expected = {k for k in old if k[0] in measured}
+    require(set(bench) == {k for k in expected if old[k]["panel"] == "standard"},
+            f"Wrong benchmark precision or length for {release}")
     data, logs = {}, set()
     for row in fixed + extra:
         k = key(row)
@@ -86,6 +101,7 @@ def measurements(release):
                     warm == Decimal(bench[k]["warm_ms"]) and
                     Decimal(old[k]["stock_ms"]) == Decimal(bench[k]["stock_ms"]), f"Benchmark mismatch {k}")
         data[k] = row
+    require(set(data) == expected, f"Incorrect precision or length coverage for {release}")
     if release == "C411":
         memory = read(base / "memory.csv")
         require(len(memory) == 28 and {key(x) for x in memory} == set(data) - set(bench), "Memory coverage changed")
@@ -106,7 +122,7 @@ def estimate(n, value):
 
 def compare(data, old):
     comparison, ledger, groups = [], [], []
-    for bits in BITS:
+    for bits in sorted({k[0] for k in data}):
         def time(n, stage="warm"):
             return float(data[bits, n][stage + "_ms"])
 
@@ -144,7 +160,7 @@ def compare(data, old):
 
 def long_comparison():
     """Compare equal jobs directly because we have no matched long stock runs."""
-    commit, binary = BUILDS["C411"]
+    commit, binary, _ = BUILDS["C411"]
     records = [r for r in read(ROOT / "tracking/calls.csv") if r["panel"] == "long"
                and r["release"] in ("C378", "C411")]
     expected = {(b, n) for b in BITS for n in (2048, 4096)}

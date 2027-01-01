@@ -100,10 +100,10 @@ There is no matched December 8 stock sweep on these inputs, so the chart uses se
 
 ## Add a checkpoint
 
-Keep the fast development loop. Collect these supplementary checks at milestones or after changes that affect length handling. A complete standard and random comparison can land independently of a complete long pair.
+Keep the fast development loop. Collect these supplementary checks at milestones or after changes that affect length handling. Publish each precision when its measurements are complete. The long runs have a separate schedule.
 
-1. Append one row per length and precision to [calls.csv](calls.csv), including all three call times, mean warm stage times and hashes. Use one build across the checkpoint. Record a failed or incomplete run separately until its panel is complete.
-2. When both draws are complete, save the second draw alongside the [other checkpoint files](../c416/) and add the release, source commit and executable SHA-256 to [BUILDS](checkpoint.py). The overview uses the latest complete 21-length checkpoint. Keep long runs on their last measured build.
+1. Append a full set of seven standard jobs and the same seven extra jobs to [calls.csv](calls.csv) for each precision measured. Include all three calls, the warm stage means and hashes. Use one executable per checkpoint. Keep failed or partial panels in the trial log.
+2. Save the other seven measurements for each precision in [second-draw.csv](../c416/second-draw.csv) under the new checkpoint directory. In [BUILDS](checkpoint.py), record the source commit, executable SHA-256 and the precisions measured. Use `BITS` for both or `(8,)` or `(16,)` for a single precision. The overview shows the most recent 21-length run for each precision and labels both commits when they differ. Never copy earlier timings into a new checkpoint.
 3. From this directory, run the checks below and commit the calls, [summary](summary.csv), [per-length history](by-length.csv) and plots together. The checks use standard Python. Rendering needs Matplotlib.
 
 ```bash

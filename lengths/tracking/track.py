@@ -8,11 +8,12 @@ from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
 
+from checkpoint import BITS as MODES, BUILDS, modes
+
 ROOT = Path(__file__).resolve().parent
 ORIGINAL = ROOT.parent / "c234"
 GRID = tuple(range(200, 1401, 200))
 STRESS = (2048, 4096)
-MODES = (8, 16)
 STOCK = "28175e1d780f023daffaee7b6ae2b880ef017560"
 
 
@@ -184,9 +185,13 @@ def compute(extra):
         if panels[name][key] != positive(r["warm_ms"]):
             raise ValueError(f"Expected the mean of calls 2 and 3 at {key}")
     for name, records in panels.items():
-        for t, _, n in records:
-            if any((t, bits, n) not in records for bits in MODES):
-                raise ValueError(f"Missing other precision for {t} {name} {n}")
+        tags = {t for t, _, _ in records}
+        if name != "long":
+            tags.update(BUILDS)
+        for tag in tags:
+            expected = MODES if name == "long" else modes(tag)
+            if {b for t, b, _ in records if t == tag} != set(expected):
+                raise ValueError(f"Missing or unexpected precision for {tag} {name}")
     summary, detail = [], []
     for tag in sorted(revisions, key=lambda t: int(t[1:])):
         for bits in MODES:

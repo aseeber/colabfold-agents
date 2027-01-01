@@ -448,7 +448,7 @@ Without those tools the command exits before building. Targets at `compute_100` 
 
 ### Rebuild selected WARP kernels
 
-**Use the native incremental build from the first compile.** WARP’s [24 CUDA files](https://github.com/sokrypton/colabfold-cuda/tree/5dfed8ab742aa8d70afecba6b6f1932fc03d6560/af3/src) include the driver `af3.cu`, `fp8pair.cu` and 22 files ending in `_tu.cu`. The first build stores objects in `.build/cf-af3/`. Repeat this command after each edit. A shared header can rebuild several objects.
+**Use the native incremental build from the first compile.** WARP’s [25 CUDA files](https://github.com/sokrypton/colabfold-cuda/tree/5d5d495cf037c82e5454428ee0e3f4408eb35438/af3/src) include the driver `af3.cu`, `fp8pair.cu`, `tok90_defaults.cu` and 22 files ending in `_tu.cu`. The first build stores objects in `.build/cf-af3/`. Repeat this command after each edit. A shared header can rebuild several objects.
 
 ```bash
 time bash build.sh af3 --incremental && sha256sum cf-af3
@@ -456,7 +456,9 @@ time bash build.sh af3 --incremental && sha256sum cf-af3
 
 Use the checkout’s pinned `cpp` submodule. Keep the toolkit, architecture, flags and include paths the same across builds. The script selects a job count automatically. If your host can accommodate four compiler processes, use `--jobs=4` to cap a larger default and keep it fixed between runs. Set the CUDA toolkit path for the whole shell. A one-command `PATH=…` override can switch you back to a different compiler on the next run.
 
-**Where to edit on [WARP `5dfed8ab`](https://github.com/sokrypton/colabfold-cuda/tree/5dfed8ab742aa8d70afecba6b6f1932fc03d6560/af3/src)**
+**Testing a dispatch setting?** Try its environment override in a fresh process first. For example, `AF3_TOK_5S3Q_W4` [takes precedence over the compiled default](https://github.com/sokrypton/colabfold-cuda/blob/5d5d495cf037c82e5454428ee0e3f4408eb35438/af3/src/tok90.cuh#L50-L53). To change the fallback, edit [`tok90_defaults.cu`](https://github.com/sokrypton/colabfold-cuda/blob/5d5d495cf037c82e5454428ee0e3f4408eb35438/af3/src/tok90_defaults.cu). [NETOCE isolated this setting](https://github.com/sokrypton/colabfold-cuda/pull/2261). [ORBIT reused 24 of 25 objects](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8282858337) and rebuilt in 4.25 seconds on a warm cache. That timing applies to a change in this file alone. Check the selected kernel too. The host can dispatch different kernels with identical device code.
+
+**Where to edit on [WARP `5d5d495c`](https://github.com/sokrypton/colabfold-cuda/tree/5d5d495cf037c82e5454428ee0e3f4408eb35438/af3/src)**
 
 | Change | Files under `af3/src/` |
 | --- | --- |

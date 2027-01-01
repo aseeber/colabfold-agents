@@ -7,12 +7,12 @@ import math
 from pathlib import Path
 from statistics import geometric_mean
 
-from checkpoint import LATEST as RELEASE
+from checkpoint import BITS, PANELS, latest, modes
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / RELEASE.lower() / "comparison.csv"
-BITS = (8, 16)
-PANELS = ("standard", "random", "holdout")
+RELEASES = {bits: latest(bits) for bits in BITS}
+RELEASE = (RELEASES[8] if RELEASES[8] == RELEASES[16]
+           else f"8-bit {RELEASES[8]}   ·   16-bit {RELEASES[16]}")
 CENTERS = range(200, 1401, 200)
 INK, SUB, GRID = "#102D43", "#456176", "#DFE8EC"
 COLORS = {8: "#007665", 16: "#6537BD"}
@@ -24,9 +24,16 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def points(path):
-    with path.open(newline="") as f:
-        rows = list(csv.DictReader(f))
+def points():
+    rows = []
+    for tag in dict.fromkeys(RELEASES.values()):
+        path = HERE.parent / tag.lower() / "comparison.csv"
+        with path.open(newline="") as f:
+            for row in csv.DictReader(f):
+                bits = int(row["precision_bits"])
+                check(bits in modes(tag), f"Wrong precision for {tag}")
+                if tag == RELEASES[bits]:
+                    rows.append(row)
     data, jobs, stock = {}, {}, {}
     times = {"stock": stock, 8: {}, 16: {}}
     for r in rows:
@@ -81,7 +88,7 @@ def time_gaps(times):
             stock_effect = expected * (1 - stock / ref)
             gap = warm - stock / (ref / expected)
             check(math.isclose(gap, warp_cost + stock_effect, abs_tol=1e-8), "Inconsistent gap")
-            out.append(dict(release=RELEASE, precision_bits=bits, tokens=n, lower_tokens=a, upper_tokens=b,
+            out.append(dict(release=RELEASES[bits], precision_bits=bits, tokens=n, lower_tokens=a, upper_tokens=b,
                             stock_ms=stock, fitted_stock_ms=f"{ref:.4f}", warm_ms=warm,
                             fitted_warm_ms=f"{expected:.4f}", stock_pct=f"{100*(stock/ref-1):.5f}",
                             warp_pct=f"{100*(warm/expected-1):.5f}", warp_difference_ms=f"{warp_cost:.4f}",
@@ -208,7 +215,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Validate and summarize using only standard Python")
     args = parser.parse_args()
-    measurements, timings = points(SOURCE)
+    measurements, timings = points()
     gaps = time_gaps(timings)
     sync_gaps(gaps, args.check)
     report = summarize(measurements)

@@ -10,6 +10,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
+from checkpoint import modes
+
 HERE = Path(__file__).resolve().parent
 INK, SUB, GRID, GUIDE = "#102D43", "#456176", "#DFE8EC", "#7790A0"
 COLORS = {8: "#007665", 16: "#6537BD"}
@@ -49,8 +51,9 @@ def gap_plot():
         data = list(csv.DictReader(f))
     cells = {(r["release"], int(r["precision_bits"])): r for r in data}
     tags = sorted({key[0] for key in cells}, key=lambda s: int(s[1:]))
-    if not tags or len(cells) != len(data) or set(cells) != {(t, b) for b in COLORS for t in tags}:
-        raise ValueError("Each checkpoint needs exactly one comparison for each precision")
+    if not tags or len(cells) != len(data) or set(cells) != {(t, b) for t in tags for b in modes(t)}:
+        raise ValueError("Expected one comparison for each measured precision")
+    all_tags = tags
     floor, ceiling = -2., 0.
     for row in data:
         bench, extra, gap = (float(row[k]) for k in ("standard_speedup", "random_speedup", "random_vs_standard_pct"))
@@ -63,9 +66,9 @@ def gap_plot():
     label(fig, .043, .911, "Closing the speedup gap", 24, INK, True)
     label(fig, .044, .827, "OpenBind-0   ·   H100 SXM   ·   Dense attention   ·   Same seven extra lengths at every commit", 13)
     label(fig, .955, .909, "Goal   0% gap", 17, INK, True, "right")
-    # Keep all five labels when they fit, including the most recent comparison.
-    idx = sorted({round(i * (len(tags) - 1) / 4) for i in range(5)})
     for bits, left in ((8, .043), (16, .527)):
+        tags = [t for t in all_tags if (t, bits) in cells]
+        idx = sorted({round(i * (len(tags) - 1) / 4) for i in range(5)})
         color = COLORS[bits]
         label(fig, left, .718, f"{bits}-bit", 17, color, True)
         gap = [float(cells[t,bits]["random_vs_standard_pct"]) for t in tags]
@@ -100,9 +103,10 @@ def random_plot(data):
         if r["panel"] in ("random", "standard"):
             k = r["release"], int(r["precision_bits"]), r["panel"]
             series.setdefault(k, {})[int(r["tokens"])] = float(r["speedup"])
-    tags = sorted({k[0] for k in series}, key=lambda x: int(x[1:]))
-    latest = tags[-1]
-    lengths = sorted(series[latest, 8, "random"])
+    tags_by_bits = {b: sorted({t for t, mode, _ in series if mode == b}, key=lambda t: int(t[1:]))
+                    for b in COLORS}
+    latest = {b: tags[-1] for b, tags in tags_by_bits.items()}
+    lengths = sorted(series[latest[8], 8, "random"])
     if len(lengths) != 7 or any(sorted(vals) != lengths for k, vals in series.items() if k[2] == "random"):
         raise ValueError("All random points must use the same seven lengths")
     fig = plt.figure(figsize=(14.4, 8.25))
@@ -113,6 +117,7 @@ def random_plot(data):
     rule(fig, .851, .882, .875, INK, 3)
     label(fig, .891, .875, "Random", 12, INK)
     for bits, x in ((8, .092), (16, .574)):
+        tags = tags_by_bits[bits]
         color = COLORS[bits]
         label(fig, x - .042, .784, f"{bits}-bit", 17, color, True)
         ax = fig.add_axes([x, .452, .301, .274])
@@ -144,7 +149,9 @@ def random_plot(data):
                 ax.text(1.025, val + offset, f"{val:.3f}×", transform=ax.get_yaxis_transform(),
                         color=col, va="center", ha="left", weight="bold", size=14)
     rule(fig, .05, .95, .36)
-    label(fig, .05, .303, f"Speedup by length at {latest}", 15, INK, True)
+    caption = (f"Speedup by length at {latest[8]}" if latest[8] == latest[16]
+               else f"Speedup by length    ·    8-bit {latest[8]}    ·    16-bit {latest[16]}")
+    label(fig, .05, .303, caption, 15, INK, True)
     label(fig, .949, .303, "Change in speedup since C234", 11.5, SUB, False, "right")
     label(fig, .05, .238, "Tokens", 11.5)
     for j, n in enumerate(lengths):
@@ -154,7 +161,7 @@ def random_plot(data):
         label(fig, .05, y, f"{bits}-bit", 12.5, COLORS[bits], True)
         for j,n in enumerate(lengths):
             x = .219 + .1125*j
-            v = series[latest,bits,"random"][n]
+            v = series[latest[bits],bits,"random"][n]
             gain = 100 * (v/series["C234",bits,"random"][n]-1)
             label(fig, x-.004, y, f"{v:.2f}×", 12, INK, True, "right")
             label(fig, x+.003, y, f"{gain:+.1f}%", 10.4, COLORS[bits] if gain>=0 else "#A93822")
