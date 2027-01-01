@@ -1,5 +1,7 @@
 # Charts and data
 
+The WARP charts keep sparse attention through [C345](../BENCHMARK.md#sparse-accuracy-checkpoints), the latest direct comparison that cleared both stock checks in both precisions. The lists and CSVs below include later timing experiments. The dense curve still uses every measured dense run.
+
 | Chart | Source |
 |---|---|
 | [Boston trial and ligand accuracy](boston-2026/) | [Experimental 8-bit timings](boston-2026/timings.csv) · [Participant snapshot](boston-2026/colabfold-agents-progress.png) |

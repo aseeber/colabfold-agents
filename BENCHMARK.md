@@ -10,6 +10,21 @@
 
 [Check C364 across 14 lengths](lengths/c364/README.md) with the same H100 executable, including per-stage times, comparisons with C234, and a separate GH200 check on both sides of 2,048 tokens.
 
+## Sparse accuracy checkpoints
+
+**The sparse curves stop at [C345](https://github.com/sokrypton/colabfold-cuda/commit/bd284ad67bc78f8dd50bfc18ff9d4a730bb6c211).** Its level 2 settings used sparse attention where eligible, without token merging. The separate sparse switch came later. We verified both geometric means from the [42 calls, including cold starts](benchmarks/ob0-toma-calls.csv#L1934-L1975) and recomputed the [stock comparison](benchmarks/openbind0-dockq.md#reproduce-the-estimates) on 85 complexes, 132 interfaces and six seeds per precision. Both checks cleared their historical limits.
+
+| C345 | Speedup | Top-ranked DockQ change vs stock, 95% interval | Change in acceptable share, percentage points |
+|---|---:|---:|---:|
+| 8-bit | 3.394970× | +0.00122 [−0.01305, +0.01454] | +1.14 [−1.46, +4.13] |
+| 16-bit | 2.501057× | +0.00182 [−0.00854, +0.01246] | +0.51 [−1.53, +2.56] |
+
+**What is waiting for verification?** At C352 the [8-bit timing](benchmarks/ob0-toma-calls.csv#L2522-L2542) was 3.482863×. Its [accuracy estimate](benchmarks/ob0-dockq-c352-sources.csv) passed using 264 new scores and 528 carried over from earlier settings. The 16-bit estimate missed the mean DockQ limit. Both remain off the sparse curves. The [23-complex C407 comparison](benchmarks/openbind0-dockq.md#ranked-dockq-against-dense-attention) uses dense attention as its control and cannot fill this gap.
+
+**How to add a point.** Report the revision, flags and [seven warm timings](CHALLENGE.md#h100-targets). Score the same settings directly [against stock](CHALLENGE.md#check-openbind-0-accuracy-with-foldbench). Include interface and seed coverage, confidence intervals, actual attention paths and warm times on the complexes. Keep the [8hfw follow-up](#fresh-seeds-on-8hfw) separate. Report fallbacks and retest any repeated losses on reliable cases. Add the verified build for that precision without filling skipped commits with estimates.
+
+The [early timing archive](progress/af3-ob0-speedup-best.csv) and [calls from C371 onward](benchmarks/ob0-warp-calls.csv) retain all measurements. This change to the charts leaves the CUDA code and dense timing series intact.
+
 ## Current WARP flags
 
 **Any one of the three series can meet the speed goal for its precision.** We [track three configurations](CHALLENGE.md#three-warp-configurations) on `warp-hopper`. From [2ba5e5f4](https://github.com/sokrypton/colabfold-cuda/commit/2ba5e5f4819eec2b5eb2eb8fe2e8f3a9b7176343) use `--approx=2` for dense, `--approx=2 --spatt` for sparse and `--approx=2 --toma` with the [diffusion settings](#diffusion-token-merging) for merging alone. Add `--no-fp8` to any of these for 16-bit. Keep all MSA rows, ten recycles, five samples and 200 diffusion steps. Record the revision and effective mode because older builds selected sparse attention automatically.

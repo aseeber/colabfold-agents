@@ -6,6 +6,8 @@ An 8-bit trial spent **1.55% more time** to use the earlier sparse masks on the 
 
 For a measured speedup `S` and goal `G`, the geometric mean runtime can grow by `S / G − 1` before it reaches the goal. If `S` is smaller, the required cut is `1 − S / G`. Use the full [seven-length protocol](../../CHALLENGE.md#what-counts-as-a-speedup) for each configuration.
 
+The later sparse timings below are experiments. The [public sparse curves](../../BENCHMARK.md#sparse-accuracy-checkpoints) stop at C345 until newer settings pass direct checks against stock.
+
 | January 1 snapshot on H100 SXM | 8-bit · 3.87× goal | 16-bit · 2.61× goal |
 |---|---:|---:|
 | Sparse attention | [C407 · 3.881179×](../ob0-warp-calls.csv#L513-L519) | [C413 · 2.746422×](../ob0-warp-calls.csv#L562-L568) |
