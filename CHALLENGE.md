@@ -63,12 +63,12 @@ Any one of the [three configurations](#three-warp-configurations) can meet the n
 
 | OpenBind-0 | 8-bit | 16-bit |
 |---|---:|---:|
-| Dense | 3.403× | 2.468× |
+| Dense | 3.403× | 2.475× |
 | Sparse attention only (`--spatt`) | **3.881×** | **2.744×** |
 | Diffusion token merging only (`--toma`) | 3.429× | 2.526× |
 | [New goal](https://github.com/sokrypton/colabfold-agents/issues/5#issuecomment-8099285211) | **3.87× · ✓ Met** | **2.61× · ✓ Met** |
 
-Dense 16-bit reached **2.468462×** at [C396](https://github.com/sokrypton/colabfold-cuda/commit/3d4e81bb69600bf33d7a77c9d5deed082e440ee2). It first cleared the original **2.46×** goal on both sweeps of [C385](https://github.com/sokrypton/colabfold-cuda/commit/b7ccbf72db789b996d6ceaef319164d62196837d), at [2.462881×](benchmarks/ob0-warp-calls.csv#L184-L190) and 2.464592×. The margin is small.
+Dense 16-bit reached **2.475108×** on [C408](BENCHMARK.md#dense-16-bit-timing-on-c408). It first cleared the original **2.46×** goal on both sweeps of [C385](https://github.com/sokrypton/colabfold-cuda/commit/b7ccbf72db789b996d6ceaef319164d62196837d), at [2.462881×](benchmarks/ob0-warp-calls.csv#L184-L190) and 2.464592×. The margin is small.
 
 **Running complexes with 8-bit `--spatt`?** Update to [C407](BENCHMARK.md#single-protein-selector-in-c407) or set `AF3_FL_SP_COVER=0` on C405 and C406 to restore the earlier sparse masks. [Six independent complexes](BENCHMARK.md#two-chain-accuracy-on-c405) lost 0.04835 in mean top-ranked DockQ even though the number of successful predictions stayed the same. All seven speed inputs are single chains. The restored masks still [lost accuracy on 8hfw](BENCHMARK.md#fresh-seeds-on-8hfw) across 24 fresh seeds. Use dense attention as a reference for complexes.
 

@@ -14,6 +14,12 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### Dense 16-bit timing on C408
+
+[The seven lengths](benchmarks/ob0-warp-calls.csv#L520-L526) reached **2.475108×** on one H100 SXM with `--no-fp8 --approx=2`. The two warm passes scored 2.470666× and 2.479575× separately. Mean warm time fell at all seven lengths compared with C396 (2.468462×). All 399 output files matched C396 byte for byte across three calls per length.
+
+This is a fresh baseline on [C408](https://github.com/sokrypton/colabfold-cuda/commit/68f56348d0c048483485e076c39653b63bc494ea). The two sweeps ran at different times, so the 0.27% increase includes timing variation. The [optional ORBIT extension](progress/README.md#warp-pull-request-timings) was off.
+
 ### Single-protein selector in C407
 
 For complexes, update to [C407](https://github.com/sokrypton/colabfold-cuda/commit/226d6232083d7c47b85c000a32e0388807caed7d). The 8-bit `--spatt` coverage rule now runs only on eligible single protein chains. The check for [shallow alignments](#alignment-depth-and-sparse-attention) comes first. Other complexes use the earlier sparse masks.
@@ -65,7 +71,7 @@ Most of the mean difference came from 8hfw. Its dense seed means ranged from 0.8
 
 All 24 dense top picks reached 0.8. With sparse attention, 15 reached 0.8 and 22 reached 0.23. At seeds 78 and 87 all five sparse predictions fell below 0.23 while all five dense predictions passed. Changing the ranking could not recover either result. Even leaving out both seeds, the mean top-ranked difference was −0.10945.
 
-[ORBIT used the same C405 executable](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277092701), assembly, alignments and scorer as in the dense control above. Seeds 68–91 each contributed five predictions per setting. Run order alternated. In the CSV, `previous` means the earlier masks that C407 restores for complexes. Each `idx` is the zero-based index chosen by that setting and `hits` counts samples reaching 0.23. When accuracy matters on an unfamiliar complex, use dense attention as the reference.
+[ORBIT used the same C405 executable](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277092701), assembly, alignments and scorer as in the dense control above. Seeds 68–91 each contributed five predictions per setting. [Recreate the exact input](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8277212508) from the public alignment and assembly. Keep the seed in the input file at 1 and pass each test seed on the command line. Run order alternated. In the CSV, `previous` means the earlier masks that C407 restores for complexes. Each `idx` is the zero-based index chosen by that setting and `hits` counts samples reaching 0.23. When accuracy matters on an unfamiliar complex, use dense attention as the reference.
 
 ### Alignment depth and sparse attention
 
