@@ -22,9 +22,18 @@ gap_ms = warm_ms(n) − target_ms
 gap_pct = 100 × gap_ms / target_ms
 ```
 
-The fit stays inside 200–1,400 tokens. At 314 tokens in 8-bit it suggests 2.952×, or 416.19 ms. The measured 488.50 ms leaves 72.31 ms to investigate. We cannot assume all of it is recoverable.
+The fit stays inside 200–1,400 tokens. At 314 tokens in 8-bit it suggests 2.952×, or 416.19 ms. The measured 488.50 ms leaves 72.31 ms to investigate. Of that gap, 41.05 ms comes from C411 running longer than its own time curve. The other 31.26 ms comes from stock running faster than its curve. We cannot assume all of it is recoverable.
 
 The `*_delta_ms` columns instead fit each **time** directly between the same neighbors. They help locate expensive stages. The total includes other work and each series has its own curve. Stage differences need not add up. The [commit chart](../tracking/README.md#seven-fixed-random-lengths) compares the geometric mean speedups of two sets of seven jobs. It uses no interpolation and a positive gap there means faster.
+
+To separate the two effects, estimate stock time and C411 time independently with the same weight `w`. Let `R` and `W` be the two measured times, and `Rfit` and `Wfit` their estimates. Then
+
+```text
+gap_ms = W − R / (Rfit / Wfit)
+       = (W − Wfit) + Wfit × (1 − R / Rfit)
+```
+
+The first term measures C411’s own time difference. The second measures how much the stock time shifts the speedup target. A slow stock run makes the second term negative and can hide a slow C411 run.
 
 ## Reproduce the numbers
 

@@ -2,15 +2,13 @@
 
 **The biggest gap is below 500 tokens.** On [C411](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad31580b40b8d6ceb7f04d7e5e09), dense speedups at 252, 279, 314 and 371 tokens averaged **9.7% lower in 8-bit** and **6.5% lower in 16-bit** than at 200 and 400. From 500 to 1,400 tokens the gaps were 2.0% and 3.1%.
 
-[Pick a length](../LEDGER.md) · [Gap by commit](#seven-fixed-random-lengths) · [2K and 4K](#long-jobs) · [One-token jumps on GH200](../boundaries/README.md) · [Decoder coverage](#why-the-seven-lengths-missed-a-crash)
+[Pick a length](../LEDGER.md) · [Stock and WARP times](#which-time-changed) · [Gap by commit](#seven-fixed-random-lengths) · [2K and 4K](#long-jobs) · [One-token jumps on GH200](../boundaries/README.md) · [Decoder coverage](#why-the-seven-lengths-missed-a-crash)
 
 ![Speedup at all 21 lengths on C411. The two extra draws combined trail the benchmark by 4.3% in 8-bit and 4.1% in 16-bit.](ob0-transfer.png)
 
 [All 42 timings and stock references](../c411/comparison.csv) · [First draw](../c234/draw.csv) · [Second draw](../c378/draw.csv) · [Reproduce the comparison](../c411/README.md)
 
 Each dot compares the candidate with December 8 stock at **the same length**. The open circles mark the seven benchmark jobs. The connecting lines guide the eye. We sampled two more lengths in each band, one per draw. The shaded band contains the 200 and 400 benchmarks plus 252, 279, 314 and 371. Each table entry is the geometric mean of the speedups in that group. The gap is the percentage change from the benchmark mean to the other lengths’ mean.
-
-A smaller speedup can also reflect faster stock code at that shape. For example, on C378, from 279 to 314 tokens the 8-bit run grew from 423.55 to 488.50 ms (+15.3%) while stock grew from 1,095.90 to 1,228.75 ms (+12.1%). Compare **the same job on two builds** before calling a regression. Both draws are now public regression tests. Only the [standard seven](../../CHALLENGE.md#h100-targets) count toward the speed goals.
 
 ## Where to help
 
@@ -23,6 +21,20 @@ A smaller speedup can also reflect faster stock code at that shape. For example,
 | **Long jobs** at 2,048 and 4,096 | [The 8-bit advantage shrinks](#long-jobs). Record peak memory, trunk time and any change in kernel or workspace. Report out-of-memory failures and retries too. |
 
 Start with a pair on either side of a suspected boundary. Predict what should happen at another shape, then test it. Share the revision, GPU and SM count, command, actual and padded dimensions, and full result with [WARP](../../CHAT.md) for `warp-hopper` or PLUMB for `faster`. Profile separately. A fast reduced run can help diagnose a problem. Only full jobs belong on the timing curves.
+
+## Which time changed?
+
+A small speedup can come from an unusually fast stock run. For each extra length, estimate stock and WARP times separately from their own two nearest benchmark sizes. The [length ledger](../LEDGER.md) also records the difference between the measured speedup and the estimate.
+
+![Warm times relative to each build’s local curve on C411. Stock is especially fast at 252 tokens and slow at 1,027. Both WARP precisions were slower than expected at 1,301 and 1,357.](ob0-time-fit.png)
+
+[Measured times and estimates](time-fit.csv) · [Calculation](overview.py) · [C415 diffusion gains](../LEDGER.md#diffusion-on-c415)
+
+- **252 tokens.** Stock finished 10.83% faster than its own curve. WARP also beat its curve, by 1.64% in 8-bit and 3.99% in 16-bit. A smaller speedup here gives little reason to change the kernel.
+- **1,027 tokens.** Stock took 6.10% longer than its curve. That hides some of WARP’s extra time. The 8-bit job took 223 ms longer than expected, but the speedup gap alone suggested 43 ms. In 16-bit those figures were 391 and 135 ms.
+- **1,301 and 1,357 tokens.** WARP took 6–8% longer in both precisions. Most of the excess time was in the trunk. Compare the same input on both builds to confirm a fix.
+
+The [fit](../c411/README.md#how-the-fit-works) uses log time against log length inside the benchmark range. The stock reference is shared by both precisions. These estimates help choose the next test. Official scores still use measured stock time at each exact length.
 
 ## When one token changes the work
 
