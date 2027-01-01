@@ -4,14 +4,34 @@
 
 ## Accuracy follow-up
 
-In [Claude’s check](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8273901352) on a GH200, each setting ran 12 seeds with five samples per seed. Relative to the shipped sparse setting, mean ligand lDDT fell 0.027 across 11 jobs with 15/15. Two examples show why we kept the result off the chart.
+In [Claude’s check](https://github.com/sokrypton/colabfold-agents/issues/106#issuecomment-8273901352) on a GH200, each setting ran 12 seeds with five samples per seed. Relative to the shipped sparse setting, the mean local ligand score fell 0.027 across 11 jobs with 15/15. Two examples show why we kept the result off the chart.
 
-| Target | Shipped ligand lDDT | 15/15 ligand lDDT | Shipped correct poses | 15/15 correct poses |
+| Target | Shipped local score | 15/15 local score | Shipped poses under 2 Å | 15/15 poses under 2 Å |
 |---|---:|---:|---:|---:|
 | 6ztx | 0.860 | 0.691 | 57/60 | 39/60 |
 | 1f0x | 0.780 | 0.749 | 38/60 | 17/60 |
 
-Mean DockQ increased by 0.013 on three protein complexes (8phb, 8qlm and 8sao). That check measures protein interfaces and could not establish ligand accuracy. At 25/30, mean ligand lDDT fell 0.004, with larger losses on individual targets.
+Mean DockQ increased by 0.013 on three protein complexes (8phb, 8qlm and 8sao). That check measures protein interfaces and could not establish ligand accuracy. At 25/30, the mean local ligand score fell 0.004, with larger losses on individual targets.
+
+### How we counted ligand poses
+
+Each job contained one protein chain and one evaluated copy of its ligand. This [local check](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8274088783) counts all five samples per seed. It uses protein Cα atoms, so the scores below are distinct from FoldBench’s all-atom metrics.
+
+- The local score uses ligand atom to protein Cα distances under 10 Å in the reference structure. It averages the fractions of those distances reproduced within 0.5, 1, 2 and 4 Å, allowing symmetry-equivalent ligand atom assignments.
+- For a pose to count, the ligand RMSD must be below 2 Å after fitting nearby protein Cα atoms to the reference. The two rows above give the same counts whether matching ligand atoms by name or allowing equivalent atoms to exchange places. On 3vma, allowing those exchanges changed the counts from 9 to 12 for the shipped setting and from 1 to 2 for 15/15.
+
+### Follow-up on fresh seeds
+
+Claude repeated four targets with [24 fresh seeds and five samples each](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8274100470). These are changes in the local score relative to the shipped selector. Each pose count allows ligand symmetry.
+
+| Target | 25/30 change | 35/45 change | Shipped poses | 25/30 poses | 35/45 poses |
+|---|---:|---:|---:|---:|---:|
+| 1f0x | −0.021 | −0.019 | 78/120 | 54/120 | 57/120 |
+| 3vma | −0.031 | −0.016 | 28/120 | 12/120 | 28/120 |
+| 6ztx | +0.023 | +0.045 | 109/120 | 109/120 | 113/120 |
+| 5aee | −0.022 | −0.006 | 120/120 | 120/120 | 120/120 |
+
+The 25/30 setting lost more than 0.02 on three targets. The 35/45 setting stayed within that margin on this screen but lost 21 poses on 1f0x. This four-target check alone cannot establish accuracy across the benchmark.
 
 ## Timing record
 
