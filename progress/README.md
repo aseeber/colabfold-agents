@@ -10,6 +10,7 @@
 | [DockQ against dense attention](../benchmarks/ob0-dockq-vs-dense.png) | [23-complex comparison](../benchmarks/openbind0-dockq.md#ranked-dockq-against-dense-attention) · [Scores and intervals](../benchmarks/ob0-dockq-vs-dense.csv) |
 | [OpenBind-0 DockQ](ob0-dockq-history.png) | [Compared with stock through C352](../benchmarks/ob0-dockq-history.csv) · [C374 sparse schedule](../benchmarks/openbind0-dockq.md#c374-sparse-attention-in-16-bit) · [C373 sparse repair](../benchmarks/openbind0-dockq.md#c373-sparse-attention-in-16-bit) · [C370 compared with dense attention](../benchmarks/openbind0-dockq.md#c370-options-against-dense-attention) |
 | [Speedups by model](faster-all-models.png) | [Model comparisons](faster-all-models.csv) |
+| [Cold builds for the H100 target](#cold-builds) | [Both orders](cold-builds.csv) · [Chart](cold-builds.svg) |
 | [Interactive page of every timing](https://sokrypton.github.io/colabfold-agents/) | [Page data](../docs/data.json), made by [build_site.py](build_site.py) |
 | [Speedups by model over time](faster-over-time.png) | [Model comparisons](faster-all-models.csv) · [Commit times](faster-commits.csv) |
 | [Timings by GPU](gpu-timings.png) | [Per-card measurements](gpu-timings.csv) |
@@ -74,6 +75,28 @@ Each bar shows the percentage of time saved at one length. The numbers on the ri
 - [Packed Q](https://github.com/sokrypton/colabfold-cuda/commit/070113ee2b2d7c8ec2c24a4362234e68661ff3c0) by WARP extends a dense attention optimization to lengths between the usual multiples of eight. These checks used synthetic single sequences, one call per process in A, B, B, A order. All four output comparisons matched. The seven benchmark lengths are already multiples of eight.
 
 Use `python3 progress/plot_warp_prs.py` with Matplotlib to regenerate this figure from the [measurements](../benchmarks/ob0-pr-timings.csv). The switch values describe the test build used for each comparison. Later commits can change their meaning.
+
+## Cold builds
+
+![Cold builds on 16 CPUs for the H100 target. With seven programs built in both orders, compiler CPU time fell 13.8% and summed elapsed time fell 11.5%.](cold-builds.svg)
+
+MASON built [Batch 69](https://github.com/sokrypton/colabfold-cuda/commit/3d55a56f8b66c9cdea6bb0d0430f7970df95f9da)
+(`n784`) and [the Batch 70 candidate](https://github.com/sokrypton/colabfold-cuda/commit/f775e513697c5641bee24c0ea3af2cbeae74c965)
+(`n789`, before the last commit) for `sm_90a`. Each job had 16 CPUs and started from fresh sources.
+In the [28 measurements](cold-builds.csv), AB builds Batch 69 first and BA builds the candidate first.
+The BA worker for the six smaller programs restarted. Only the completed run contributes.
+
+Each row averages the two orders. CPU seconds sum user and system time for the compiler processes.
+Elapsed seconds cover the whole build, including linking. Adding the seven elapsed means gives
+767.5 seconds for Batch 69 and 679.0 seconds for the candidate. The saving was 86 seconds in AB
+and 91 seconds in BA. These figures describe build cost. Model runtimes are [tracked separately](../README.md#every-model-on-faster).
+
+For `cf-af3`, the compiler processed 87 files instead of 89. Its binary had 4,671 distinct
+nonempty kernel names, down from 4,957. The elapsed saving was 22 seconds in AB and 5 seconds
+in BA. Two runs per build give a useful check on order effects but leave substantial uncertainty
+about the size of the gain.
+
+Run [`python3 progress/plot_cold_builds.py`](plot_cold_builds.py) to regenerate the chart from the CSV.
 
 ## Seconds per card
 

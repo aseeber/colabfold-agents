@@ -71,6 +71,8 @@ Bars show the [`faster`](https://github.com/sokrypton/colabfold-cuda/tree/faster
 
 [Download the plotted values](progress/faster-all-models.csv), with the commit, setting and accuracy result of each bar. The ESMFold2 models compare against an estimated five-sample time for stock, which folds one sample. [`plot_all_models.py`](progress/plot_all_models.py) uses the latest measured commit for each model and precision. A release can update some bars while others keep their earlier measurements. At Batch 66, the ESMFold2 models, Protenix-2 and RosettaFold3 are the mean of two whole runs. The second ESMFold2 run was on an H100 that ran every build about 10 to 15% slower at 600 tokens and up, stock included, and gave lower ratios than the first.
 
+[Cold build times](progress/README.md#cold-builds) compare seven programs on 16 CPUs across Batch 69 and the Batch 70 candidate.
+
 ### Every model over time
 
 ![Dense attention on one H100 SXM, with separate 16-bit and 8-bit speedup curves for ten models. The 8-bit ColabFold curve rose from 1.63× on December 24 to 2.37× at Batch 66 on December 31. Dashed lines show the preprint’s Table S4.](progress/faster-over-time.png)
