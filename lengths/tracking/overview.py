@@ -7,8 +7,8 @@ from pathlib import Path
 from statistics import geometric_mean
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "c378" / "comparison.csv"
-RELEASE = "C378"
+SOURCE = HERE.parent / "c411" / "comparison.csv"
+RELEASE = "C411"
 BITS = (8, 16)
 PANELS = ("standard", "random", "holdout")
 CENTERS = range(200, 1401, 200)

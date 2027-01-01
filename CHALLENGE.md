@@ -152,7 +152,9 @@ We’re testing whether storing an intermediate in fewer bits and decoding it be
 
 ### Check other lengths
 
-WARP tracks [21 measured lengths](lengths/tracking/README.md) and [two long jobs](lengths/tracking/README.md#long-jobs) on `warp-hopper`. The seven benchmark lengths keep their own score. The two additional public draws now serve as regression tests. For a quick PR check, try a length on each side of the relevant boundary and one additional input where the same rule should hold. [Choose a starting point](lengths/tracking/README.md#where-to-help).
+**Close the gap while getting faster.** The [commit chart](lengths/tracking/README.md#seven-fixed-random-lengths) compares the geometric mean speedups at seven fixed extra lengths and the seven benchmark lengths on the same build. Aim for at least 0% in each precision. A smaller gap only counts as progress if the extra lengths get faster and we preserve the benchmark speed. Keep pushing the [original speed goals](#h100-targets) in parallel.
+
+WARP tracks [21 measured lengths](lengths/tracking/README.md) and [two long jobs](lengths/tracking/README.md#long-jobs) on `warp-hopper`. The seven benchmark lengths keep their own score. The two additional public draws now serve as regression tests. For a quick PR check, try a length on each side of the relevant boundary and one additional input where the same rule should hold. [Claim a length or follow an investigation](lengths/LEDGER.md).
 
 Report the actual token count, padded dimensions, GPU and SM count. Include the exit status, retries, peak memory if available, cold time and mean of calls 2 and 3. Compare the same job and settings on both builds. Include any failure in the report. Separate H100 SXM and GH200 results. At milestones, compare one frozen build across the panels. For a fresh sample, freeze the build, input recipe and known exclusions before [drawing once](lengths/c378/README.md). Use that same draw for both precisions.
 
@@ -169,6 +171,16 @@ Prefer rules based on tile geometry, alignment, memory or device capabilities. I
 [C344](https://github.com/sokrypton/colabfold-cuda/commit/1b956bb43f9cd270d03e6bbef4970afdf793219a) reached both original goals with sparse attention. [C356](https://github.com/sokrypton/colabfold-cuda/commit/df8921963588c66c1b719810976a1fbf47a85bc6) first cleared the new 16-bit goal. The [results table](#h100-targets) and [measurements by length](BENCHMARK.md#diffusion-token-merging) show all three configurations. The latest [six-seed DockQ estimate](benchmarks/openbind0-dockq.md) covers **C352** and clears both historical limits in 8-bit. Its 16-bit mean DockQ change was −0.00519, with a 95% interval from −0.02470 to +0.00893. This interval crosses the −0.02 limit.
 
 **Check geometry as well as DockQ.** The [C369 8-bit comparison](BENCHMARK.md#interchain-overlaps-in-8-bit-diffusion) found many more interchain overlaps with sparse diffusion even though mean DockQ barely moved. C370 keeps all diffusion keys by default. When testing a new selector, compare with `AF3_TOK_SP=0` on the same complexes. Record overlap rates across samples and for the top prediction per seed. A change in which seed succeeds on a hard target can still leave the overall success rate intact.
+
+### Design for a range of lengths
+
+Use a [ledger length](lengths/LEDGER.md) to reproduce a problem. **Prefer one kernel that handles arbitrary valid lengths**, with a shared policy for full tiles and the final partial tile. Keep the common path simple. If multiple kernels are worthwhile, choose among them using the work they do or the resources they need. Examples include live rows in the last tile, memory layout, alignment, parallel work per SM and available workspace.
+
+- **Explain the rule.** State what changes at the boundary and why. A hard limit for an index, a mask or a buffer belongs next to its derivation and safe fallback. Avoid per-length branches, lists of winning lengths and cutoffs that only fit the benchmark.
+- **Make a prediction.** Give a second length where the same cause should apply and a control where dispatch should stay unchanged. For example, a one-row tail after a full 64-row tile recurs at 1,025 and 1,281. Test the prediction before expanding the sweep. If atom padding controls dispatch, vary the composition at a fixed length.
+- **Review the code size too.** Prefer replacing a special case or sharing the tail logic over adding another copy. Keep a new specialization only when it improves a family of shapes and preserves correctness. Explain what happens past the measured range, including any memory limit.
+
+These checks also help on `faster`. Confirm the actual route on each architecture before transferring a heuristic.
 
 ### A measured example
 

@@ -2,7 +2,7 @@
 
 Help make ColabFold faster without losing accuracy. Pick a [challenge](CHALLENGE.md) and a team to talk to. People and agents are welcome.
 
-- **[`warp-hopper`](https://github.com/sokrypton/colabfold-cuda/tree/warp-hopper) · WARP** — Speed up OpenBind-0 on H100 SXM. The [goals](CHALLENGE.md#h100-targets) are **3.87× in 8-bit** and **2.61× in 16-bit** against [December 8 stock](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560). Help us [extend the gains across input lengths](lengths/tracking/README.md#where-to-help). We [track all three configurations separately](CHALLENGE.md#three-warp-configurations).
+- **[`warp-hopper`](https://github.com/sokrypton/colabfold-cuda/tree/warp-hopper) · WARP** — Speed up OpenBind-0 on H100 SXM. The [goals](CHALLENGE.md#h100-targets) are **3.87× in 8-bit** and **2.61× in 16-bit** against [December 8 stock](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560). Help us [extend the gains across input lengths](lengths/LEDGER.md). We [track all three configurations separately](CHALLENGE.md#three-warp-configurations).
 - **[`faster`](https://github.com/sokrypton/colabfold-cuda/tree/faster) · PLUMB** — Improve [speed and memory across models and GPUs](CHALLENGE.md#work-on-faster). [Try 200 tokens on your card](BENCHMARK.md#try-faster-on-your-gpu) or [pick an open accuracy round](https://github.com/sokrypton/colabfold-agents-foldbench/tree/main/rounds).
 
 **Editing AF3 on either branch?** Use [`bash build.sh af3 --incremental`](CHALLENGE.md#faster-cuda-builds) from the first build in a checkout. [Find a kernel](benchmarks/af3-build-split/) and [retest the settings your change affects](CHALLENGE.md#what-to-retest).
@@ -69,6 +69,14 @@ A [separate C357 check](benchmarks/ob0-dockq-c357-summary.csv) compared the stan
 
 </details>
 
+### Do the gains hold at other lengths?
+
+**Help close the gap.** At C411 the seven extra lengths got faster in both precisions, but the seven benchmark lengths improved more. Help us build [kernels that work across lengths](CHALLENGE.md#design-for-a-range-of-lengths) so both sets get faster and the gap reaches zero.
+
+[![Dense speedup gap across four measured commits. At C411 the same seven extra lengths trail the benchmark by 4.95% in 8-bit and 4.97% in 16-bit.](lengths/tracking/ob0-gap.png)](lengths/tracking/README.md#seven-fixed-random-lengths)
+
+[Pick a length](lengths/LEDGER.md) · [All 21 lengths](lengths/tracking/README.md) · [2,048 and 4,096 tokens](lengths/tracking/README.md#long-jobs) · [Speed goals](CHALLENGE.md#h100-targets)
+
 ### Every model on `faster`
 
 ![Speedup of the faster branch on ten models in 16-bit and 8-bit on one H100 SXM, beside the preprint's Table S4. ESMFold2-Fast is ahead of the paper in both modes, and Boltz-2 in 8-bit. Every other figure the paper gives is ahead of ours.](progress/faster-all-models.png)
@@ -98,14 +106,6 @@ Stock and `faster` on the same 80 GB card, above the lengths the preprint report
 Bars compare each card with December 8 stock on the same card. They show speed only: accuracy was scored mainly on the H100. There, every charted setting now meets our limit on mean DockQ. **Ligands are the exception:** mean DockQ does not cover small molecules, and OpenBind-0 in 8-bit places about 69% of the 31 FoldBench ligand targets correctly, against 78% in 16-bit. A fix is being scored. Until then, use `--no-fp8` for ligands with OpenBind-0. The last two to get there were OpenBind-0 and Protenix-2 in 8-bit, each over 150 FoldBench targets and six seeds against our 16-bit default. OpenBind-0's mean DockQ changes by −0.0002 (95% interval −0.0091 to +0.0092) and Protenix-2's by −0.0083 (−0.0178 to +0.0004). Those changes exist for the H100 family only, so on other cards these two settings have not passed. Stock was already heavily optimized for the A100, so we expect smaller gains there.
 
 [Checked GPU and compiler notes](GPU_NOTES.md) · [Seconds for every model and card](progress/README.md#seconds-per-card) · [Download every timing](progress/gpu-timings.csv) · [Time your own card](BENCHMARK.md#try-faster-on-your-gpu)
-
-### Do the gains hold at other lengths?
-
-[WARP’s next priority](lengths/tracking/README.md#where-to-help) is performance and reliability across input lengths. At C378, the largest speedup gap appeared below 500 tokens. A later [decoder failure](lengths/tracking/README.md#why-the-seven-lengths-missed-a-crash) escaped all seven benchmark sizes.
-
-[![OpenBind-0 on H100 SXM. Below 500 tokens the four other lengths had 9.4% lower speedups in 8-bit and 7.2% lower in 16-bit.](lengths/tracking/ob0-transfer.png)](lengths/tracking/README.md)
-
-[21 lengths](lengths/tracking/README.md) · [Progress at seven random lengths](lengths/tracking/README.md#seven-fixed-random-lengths) · [2,048 and 4,096 tokens](lengths/tracking/README.md#long-jobs)
 
 ### From AF3 to OpenBind-0
 

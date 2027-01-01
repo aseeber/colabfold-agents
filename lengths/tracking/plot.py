@@ -43,6 +43,60 @@ def export(fig, name):
     plt.close(fig)
 
 
+def gap_plot():
+    """Compare the same two panels within each build, keeping absolute speeds visible."""
+    with (HERE / "summary.csv").open(newline="") as f:
+        data = list(csv.DictReader(f))
+    cells = {(r["release"], int(r["precision_bits"])): r for r in data}
+    tags = sorted({key[0] for key in cells}, key=lambda s: int(s[1:]))
+    if not tags or len(cells) != len(data) or set(cells) != {(t, b) for b in COLORS for t in tags}:
+        raise ValueError("Each checkpoint needs exactly one comparison for each precision")
+    floor, ceiling = -2., 0.
+    for row in data:
+        bench, extra, gap = (float(row[k]) for k in ("standard_speedup", "random_speedup", "random_vs_standard_pct"))
+        if not (bench > 0 and extra > 0 and math.isclose(gap, 100 * (extra/bench-1), abs_tol=1e-6)):
+            raise ValueError(f"Wrong reference speedup for {row['release']}")
+        floor, ceiling = min(floor, gap), max(ceiling, gap)
+    step = max(1, math.ceil((ceiling-floor)/5))
+    ticks = list(range(math.floor(floor / step)*step, math.ceil(ceiling / step)*step+1, step))
+    fig = plt.figure(figsize=(14.4, 5.55))
+    label(fig, .043, .911, "Closing the speedup gap", 24, INK, True)
+    label(fig, .044, .827, "OpenBind-0   ·   H100 SXM   ·   Dense attention   ·   Same seven extra lengths at every commit", 13)
+    label(fig, .955, .909, "Goal   0% gap", 17, INK, True, "right")
+    idx = list(range(0, len(tags), max(1, math.ceil((len(tags)-1)/3))))
+    if idx[-1] != len(tags)-1:
+        if len(idx) > 1 and len(tags)-1-idx[-1] < .20*(len(tags)-1):
+            idx.pop()
+        idx.append(len(tags)-1)
+    for bits, left in ((8, .043), (16, .527)):
+        color = COLORS[bits]
+        label(fig, left, .718, f"{bits}-bit", 17, color, True)
+        gap = [float(cells[t,bits]["random_vs_standard_pct"]) for t in tags]
+        label(fig, left+.431, .718, f"{tags[-1]}   {gap[-1]:+.2f}%".replace("-", "−"), 16, color, True, "right")
+        ax = fig.add_axes([left+.102, .337, .305, .314])
+        blank(ax)
+        ax.set_yticks(ticks, [f"{i}%".replace("-", "−") for i in ticks])
+        ax.set_ylim(ticks[0]-.18*step, ticks[-1]+.18*step)
+        ax.set_xlim((-.015, len(tags)-.985) if len(tags)>1 else (-.5,.5))
+        ax.yaxis.grid(color=GRID, lw=.85)
+        ax.axhline(0, lw=1.7, color=INK, ls=(0,(5,3)))
+        ax.set_xticks(idx, [tags[i] for i in idx])
+        ax.tick_params(axis="x", pad=7, labelsize=12)
+        ax.fill_between(range(len(tags)), gap, 0, color=color, alpha=.075, edgecolor="none")
+        ax.plot(range(len(tags)), gap, color=color, lw=3, solid_capstyle="round")
+        for key, name, y, c in (("standard_speedup", "Benchmark", .191, SUB),
+                                ("random_speedup", "Extra", .13, color)):
+            label(fig, left, y, name, 11.5, c, key=="random_speedup")
+            for i in idx:
+                x = fig.transFigure.inverted().transform(ax.transData.transform((i,0)))[0]
+                val = float(cells[tags[i], bits][key])
+                label(fig, x, y, f"{val:.3f}×", 12, c, key=="random_speedup", "center")
+    rule(fig, .043, .957, .091)
+    label(fig, .043, .047, "Gap = extra ÷ benchmark − 1.   Each speedup is a geometric mean against Dec 8 stock.", 11.5)
+    label(fig, .957, .047, "Higher is better", 11.5, INK, True, "right")
+    export(fig, "ob0-gap")
+
+
 def random_plot(data):
     series = {}
     for r in data:
@@ -164,5 +218,6 @@ def long_plot(data):
 
 if __name__ == "__main__":
     data = records()
+    gap_plot()
     random_plot(data)
     long_plot(data)
