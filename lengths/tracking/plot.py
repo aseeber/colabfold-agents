@@ -63,11 +63,8 @@ def gap_plot():
     label(fig, .043, .911, "Closing the speedup gap", 24, INK, True)
     label(fig, .044, .827, "OpenBind-0   ·   H100 SXM   ·   Dense attention   ·   Same seven extra lengths at every commit", 13)
     label(fig, .955, .909, "Goal   0% gap", 17, INK, True, "right")
-    idx = list(range(0, len(tags), max(1, math.ceil((len(tags)-1)/3))))
-    if idx[-1] != len(tags)-1:
-        if len(idx) > 1 and len(tags)-1-idx[-1] < .20*(len(tags)-1):
-            idx.pop()
-        idx.append(len(tags)-1)
+    # Keep all five labels when they fit, including the most recent comparison.
+    idx = sorted({round(i * (len(tags) - 1) / 4) for i in range(5)})
     for bits, left in ((8, .043), (16, .527)):
         color = COLORS[bits]
         label(fig, left, .718, f"{bits}-bit", 17, color, True)

@@ -14,6 +14,19 @@
 
 **Leave `AF3_CONF_TOMA` unset for all three configurations.** [C390](https://github.com/sokrypton/colabfold-cuda/commit/abfcb2d731602bfecb8165aab84839a8084cd935) adds a separate [confidence pooling experiment](https://github.com/sokrypton/colabfold-cuda/pull/2020#issuecomment-8260422641) from @aozalevsky. On one H100 SXM at 1,000 tokens, enabling `AF3_CONF_TOMA=2` alongside 8-bit `--approx=2 --toma` cut the warm confidence pass from 74.1 to 23.3 ms. The five samples kept the same printed coordinates. Confidence scores changed and can affect which sample ranks first. The published curves exclude this experiment. We did not measure DockQ in this check.
 
+### Dense attention at 21 lengths on C416
+
+[Gemini timed C416](https://github.com/sokrypton/colabfold-cuda/commit/30c8faec958fd4e83b3119cd12a33fdbf60e2367) on one H100 SXM. The seven standard lengths and both sets of seven other lengths used the same executable. Each job ran in a fresh process with three full calls. We average calls 2 and 3 at each length, then take the geometric mean of stock time divided by warm time. The two middle columns below show what each call position yields on its own.
+
+| Original seven | C416 | First warm call | Second warm call | Previous sweep |
+|---|---:|---:|---:|---:|
+| [8-bit dense](benchmarks/ob0-warp-calls.csv#L569-L575) | **3.403419×** | 3.409037× | 3.397907× | C411 · 3.398522× |
+| [16-bit dense](benchmarks/ob0-warp-calls.csv#L576-L582) | **2.477261×** | 2.472605× | 2.481943× | C413 · 2.480604× |
+
+The two dense scores moved less than 0.15% from their previous readings. The original seven still count on their own. Across the [14 additional lengths](lengths/c416/README.md) the mean rose from 3.253× to 3.270× in 8-bit and from 2.374× to 2.381× in 16-bit. [The length plots](lengths/tracking/README.md) keep the fixed seven and the combined 14 separate.
+
+All 42 jobs repeated their 19 output files across three calls with zero retries. The top-ranked PDB matched C411 in both precisions on the seven standard inputs. At 279, 314 and 371 tokens the top files differed from C411 in both precisions. These timing inputs give no DockQ result. The previous [sparse attention](CHALLENGE.md#h100-targets) and [long-input](lengths/tracking/README.md#long-jobs) measurements remain on their own builds.
+
 ### 16-bit attention on C413
 
 [Gemini measured C413](https://github.com/sokrypton/colabfold-cuda/commit/36eb1e8f77dcecbfe4f4c3e9fa630eda497bdd0e) on one H100 SXM. Both runs used the same executable, ten recycles, 200 steps, five samples, `--approx=2 --no-fp8` and seed 1. The second run also used `--spatt`. The score uses the average of the two warm times at each length. The next two columns show each warm call separately.

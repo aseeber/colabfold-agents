@@ -7,9 +7,10 @@ import math
 from pathlib import Path
 from statistics import geometric_mean
 
+from checkpoint import LATEST as RELEASE
+
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "c411" / "comparison.csv"
-RELEASE = "C411"
+SOURCE = HERE.parent / RELEASE.lower() / "comparison.csv"
 BITS = (8, 16)
 PANELS = ("standard", "random", "holdout")
 CENTERS = range(200, 1401, 200)

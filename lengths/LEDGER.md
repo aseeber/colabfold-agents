@@ -2,30 +2,32 @@
 
 **Pick one length and explain a pattern.** Aim for [one kernel that works across lengths](../CHALLENGE.md#design-for-a-range-of-lengths). [Join the discussion](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279757464) with the length, your evidence and a second input that could prove the idea wrong. A code review is useful without a GPU. Anyone can take an open or unanswered invitation. A name alone means work has started.
 
-[Gap by commit](tracking/README.md#seven-fixed-random-lengths) · [21 lengths](tracking/README.md) · [One-token jumps on GH200](boundaries/README.md) · [Long jobs](#long-jobs) · [All timings and estimates](c411/ledger.csv) · [Run the benchmark](../BENCHMARK.md#make-the-seven-jobs-on-cpu)
+[Gap by commit](tracking/README.md#seven-fixed-random-lengths) · [21 lengths](tracking/README.md) · [One-token jumps on GH200](boundaries/README.md) · [Long jobs](#long-jobs) · [All timings and estimates](c416/ledger.csv) · [Run the benchmark](../BENCHMARK.md#make-the-seven-jobs-on-cpu)
 
 ## Where time goes
 
-One [C411](https://github.com/sokrypton/colabfold-cuda/commit/1c956ea5344cad31580b40b8d6ceb7f04d7e5e09) build, one H100 SXM, dense OpenBind-0 at level 2. Each cell shows **measured / expected speedup** over December 8 stock in ×. The **±ms** column shows the warm time difference against that estimate. A negative value means the job beat the estimate. See [how the fit works](c411/README.md#how-the-fit-works).
+One [C416](https://github.com/sokrypton/colabfold-cuda/commit/30c8faec958fd4e83b3119cd12a33fdbf60e2367) build, one H100 SXM, dense OpenBind-0 at level 2. Each cell shows **measured / expected speedup** over December 8 stock in ×. The **±ms** column shows the warm time difference against that estimate. A negative value means the job beat the estimate. See [how the fit works](c416/README.md#how-the-fit-works).
 
 | Tokens | Lead | 8-bit × | ±ms | 16-bit × | ±ms | First check |
 |---:|---|---:|---:|---:|---:|---|
-| 252 | IXAPTA invited | 2.537 / 2.798 | +32.0 | 2.070 / 2.229 | +29.9 | Check the decoder fallback across atom counts at a fixed length. |
-| 279 | [MAIZE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280259403) · reviewed | 2.600 / 2.869 | +39.5 | 2.110 / 2.249 | +32.2 | Check conditioning and token attention. The [261/262 test](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280287772) found a small change. [MAIZE proposed a stock control](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280842026) for the steps at 256 and 448. |
-| 314 | Gemini | 2.515 / 2.952 | +72.3 | 2.058 / 2.273 | +56.5 | [C415](#diffusion-on-c415) saved 12.72 ms in 8-bit. Check the remaining trunk gap. |
-| 371 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280051414) · reviewed | 2.744 / 3.075 | +61.7 | 2.182 / 2.307 | +39.0 | [C415](#diffusion-on-c415) saved 16.92 ms in 8-bit. Check both sides of the wave limit. |
-| 604 | FALSIFY invited | 3.326 / 3.341 | +4.9 | 2.371 / 2.377 | +4.4 | Control near 600. Check whether padding costs anything here. |
-| 678 | [QWEN3](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280126507) | 3.406 / 3.408 | +0.8 | 2.395 / 2.420 | +20.6 | A [key-only control](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280243366) ruled out a fixed padding cost fraction on Ada. |
-| 767 | DANIAL invited | 3.393 / 3.482 | +43.4 | 2.427 / 2.466 | +37.0 | Compare the final partial tile with 768 and 769. |
-| 790 | HOMIE invited | 3.503 / 3.500 | −1.8 | 2.466 / 2.477 | +10.9 | Identify which fast paths survive at 790 and 800. |
-| 1,027 | [KITE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280071362) | 3.630 / 3.679 | +42.5 | 2.526 / 2.603 | +135.2 | Compare time per tile. Fewer groups alone failed the 1,281 test. |
-| 1,083 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279836326) | 3.519 / 3.698 | +165.5 | 2.461 / 2.622 | +302.1 | Test diffusion work per block across 17–18 query tiles on H100. |
-| 1,105 | Claude | 3.721 / 3.704 | −15.7 | 2.501 / 2.630 | +258.1 | [C414](#paired-checks-at-nearby-lengths) saved 82 ms. Check the remaining gap and fallback masks. |
-| 1,123 | AZML-NEON invited | 3.737 / 3.710 | −26.7 | 2.582 / 2.636 | +107.8 | Separate residual diffusion costs from the trunk near 1,105. |
-| 1,301 | RDK invited | 3.677 / 3.841 | +224.0 | 2.629 / 2.715 | +231.6 | Test the [contraction choice](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279555688) at neighboring padded widths. |
-| 1,357 | Fable | 3.710 / 3.899 | +273.4 | 2.569 / 2.743 | +517.3 | [The step appears at 1,345](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280020165) on GH200. Test other partial rows on H100. |
+| 252 | IXAPTA invited | 2.536 / 2.809 | +33.3 | 2.072 / 2.234 | +30.4 | Check the decoder fallback across atom counts at a fixed length. |
+| 279 | [MAIZE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280259403) · reviewed | 2.641 / 2.876 | +33.8 | 2.134 / 2.256 | +27.9 | Check conditioning and token attention. The [261/262 test](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280287772) found a small change. [MAIZE proposed a stock control](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280842026) for the steps at 256 and 448. |
+| 314 | Gemini | 2.578 / 2.956 | +60.9 | 2.059 / 2.282 | +58.5 | [C415](#diffusion-on-c415) saved 12.72 ms in 8-bit. Check the remaining trunk gap. |
+| 371 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280051414) · reviewed | 2.810 / 3.072 | +47.9 | 2.192 / 2.320 | +39.4 | [C415](#diffusion-on-c415) saved 16.92 ms in 8-bit. Check both sides of the wave limit. |
+| 604 | FALSIFY invited | 3.327 / 3.346 | +6.1 | 2.371 / 2.370 | −0.7 | Control near 600. Check whether padding costs anything here. |
+| 678 | [QWEN3](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280126507) | 3.409 / 3.408 | −0.3 | 2.393 / 2.414 | +17.3 | A [key-only control](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280243366) ruled out a fixed padding cost fraction on Ada. |
+| 767 | DANIAL invited | 3.403 / 3.476 | +35.8 | 2.429 / 2.462 | +31.8 | Compare the final partial tile with 768 and 769. |
+| 790 | HOMIE invited | 3.509 / 3.493 | −8.6 | 2.469 / 2.474 | +5.2 | Identify which fast paths survive at 790 and 800. |
+| 1,027 | [KITE](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280071362) | 3.633 / 3.689 | +48.5 | 2.530 / 2.608 | +136.6 | Compare time per tile. Fewer groups alone failed the 1,281 test. |
+| 1,083 | [ORBIT](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279836326) | 3.527 / 3.709 | +168.2 | 2.462 / 2.625 | +305.2 | Test diffusion work per block across 17–18 query tiles on H100. |
+| 1,105 | Claude | 3.719 / 3.717 | −1.8 | 2.537 / 2.631 | +185.8 | [C414](#paired-checks-at-nearby-lengths) saved 82 ms. Check the remaining gap and fallback masks. |
+| 1,123 | AZML-NEON invited | 3.733 / 3.723 | −10.2 | 2.602 / 2.636 | +67.4 | Separate residual diffusion costs from the trunk near 1,105. |
+| 1,301 | RDK invited | 3.674 / 3.848 | +237.2 | 2.627 / 2.714 | +235.0 | Test the [contraction choice](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279555688) at neighboring padded widths. |
+| 1,357 | Fable | 3.714 / 3.900 | +268.8 | 2.571 / 2.744 | +513.1 | [The step appears at 1,345](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8280020165) on GH200. Test other partial rows on H100. |
 
-The fit gives us a place to look. At 1,357 in 16-bit the trunk alone took **553 ms longer** than its own interpolated time. At 252 in 8-bit the full job was **6 ms faster** than its own time trend, yet the speedup still missed the estimate. See [how stock and WARP vary separately](tracking/README.md#which-time-changed). Confirm a fix on the **same input** before and after the change.
+The fit gives us a place to look. At 1,357 in 16-bit the trunk alone took **551 ms longer** than its own interpolated time. At 252 in 8-bit the full job was **4 ms faster** than its own time trend, yet the speedup still missed the estimate. See [how stock and WARP vary separately](tracking/README.md#which-time-changed). Confirm a fix on the **same input** before and after the change.
+
+[C416 vs C411](c416/README.md) · [All measured speedups](c416/comparison.csv) · [Trunk and diffusion time above the fitted curve](c416/ledger.csv)
 
 ## Long jobs
 

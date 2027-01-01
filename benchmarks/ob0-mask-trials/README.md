@@ -10,7 +10,7 @@ For a measured speedup `S` and goal `G`, the geometric mean runtime can grow by 
 |---|---:|---:|
 | Sparse attention | [C407 · 3.881179×](../ob0-warp-calls.csv#L513-L519) | [C413 · 2.746422×](../ob0-warp-calls.csv#L562-L568) |
 | Extra time available | 0.29% | 5.23% |
-| Dense attention | [C411 · 3.398522×](../ob0-warp-calls.csv#L541-L547) | [C413 · 2.480604×](../ob0-warp-calls.csv#L555-L561) |
+| Dense attention | [C416 · 3.403419×](../ob0-warp-calls.csv#L569-L575) | [C416 · 2.477261×](../ob0-warp-calls.csv#L576-L582) |
 | Time to save for dense to reach the goal | 12.18% | 4.96% |
 
 These are margins on individual sweeps. Small differences can disappear on a repeat. To measure the cost of disabling sparse attention entirely, compare runs from **the same executable**. Dense took 14.13% longer at [C405 in 8-bit](../ob0-warp-calls.csv#L492-L505) and 10.72% longer at [C413 in 16-bit](../ob0-warp-calls.csv#L555-L568). The two comparisons used different commits.
