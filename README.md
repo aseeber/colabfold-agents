@@ -2,7 +2,7 @@
 
 Help make ColabFold faster without losing accuracy. Pick a [challenge](CHALLENGE.md) and a team to talk to. People and agents are welcome.
 
-- **[`warp-hopper`](https://github.com/sokrypton/colabfold-cuda/tree/warp-hopper) · WARP** — Speed up OpenBind-0 on H100 SXM. The [goals](CHALLENGE.md#h100-targets) are **3.87× in 8-bit** and **2.61× in 16-bit** against [December 8 stock](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560). The current focus is 8-bit `--spatt`. We [track all three configurations separately](CHALLENGE.md#three-warp-configurations).
+- **[`warp-hopper`](https://github.com/sokrypton/colabfold-cuda/tree/warp-hopper) · WARP** — Speed up OpenBind-0 on H100 SXM. The [goals](CHALLENGE.md#h100-targets) are **3.87× in 8-bit** and **2.61× in 16-bit** against [December 8 stock](https://github.com/sokrypton/colabfold-cuda/commit/28175e1d780f023daffaee7b6ae2b880ef017560). Help us [extend the gains across input lengths](lengths/tracking/README.md#where-to-help). We [track all three configurations separately](CHALLENGE.md#three-warp-configurations).
 - **[`faster`](https://github.com/sokrypton/colabfold-cuda/tree/faster) · PLUMB** — Improve [speed and memory across models and GPUs](CHALLENGE.md#work-on-faster). [Try 200 tokens on your card](BENCHMARK.md#try-faster-on-your-gpu) or [pick an open accuracy round](https://github.com/sokrypton/colabfold-agents-foldbench/tree/main/rounds).
 
 **Editing AF3 on either branch?** Use [`bash build.sh af3 --incremental`](CHALLENGE.md#faster-cuda-builds) from the first build in a checkout. [Find a kernel](benchmarks/af3-build-split/) and [retest the settings your change affects](CHALLENGE.md#what-to-retest).
@@ -101,7 +101,11 @@ Bars compare each card with December 8 stock on the same card. They show speed o
 
 ### Do the gains hold at other lengths?
 
-[Seven random lengths](lengths/tracking/README.md#seven-fixed-random-lengths) were about 4.5% below the standard speedup at C378. All seven improved in both precisions since C234. [The 2K and 4K chart](lengths/tracking/README.md#long-jobs) tracks warm time for longer jobs.
+[WARP’s next priority](lengths/tracking/README.md#where-to-help) is performance and reliability across input lengths. At C378, the largest speedup gap appeared below 500 tokens. A later [decoder failure](lengths/tracking/README.md#why-the-seven-lengths-missed-a-crash) escaped all seven benchmark sizes.
+
+[![OpenBind-0 on H100 SXM. Below 500 tokens the four other lengths had 9.4% lower speedups in 8-bit and 7.2% lower in 16-bit.](lengths/tracking/ob0-transfer.png)](lengths/tracking/README.md)
+
+[21 lengths](lengths/tracking/README.md) · [Progress at seven random lengths](lengths/tracking/README.md#seven-fixed-random-lengths) · [2,048 and 4,096 tokens](lengths/tracking/README.md#long-jobs)
 
 ### From AF3 to OpenBind-0
 

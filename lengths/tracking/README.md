@@ -1,6 +1,36 @@
-# Does OpenBind-0 speed up at other lengths?
+# OpenBind-0 beyond the seven benchmark lengths
 
-**All seven random lengths got faster in both precisions between C234 and C378.** The standard lengths still give a higher score. At 4,096 tokens the advantage of 8-bit over 16-bit also narrows considerably. We track both questions separately from the [seven-length challenge](https://github.com/sokrypton/colabfold-agents/blob/main/CHALLENGE.md#h100-targets).
+**The biggest gap is below 500 tokens.** On the [C378](https://github.com/sokrypton/colabfold-cuda/commit/8a83a13f85ff39e8629c2808c54c86d70b07a1da) H100 SXM build, dense speedups at the four other short lengths averaged **9.4% lower in 8-bit** and **7.2% lower in 16-bit** than at 200 and 400. From 500 to 1,400 tokens the gaps shrank to 1.6% and 2.4%. A later [decoder fix](#why-the-seven-lengths-missed-a-crash) shows why we also track whether a job completes.
+
+![At 21 lengths on C378, speedups over stock are lower on average at the other 14 lengths, especially below 500 tokens.](ob0-transfer.png)
+
+[All 42 timings and stock references](../c378/comparison.csv) · [First draw](../c234/draw.csv) · [Second draw](../c378/draw.csv) · [Rebuild the comparison](overview.py)
+
+Each dot compares the candidate with December 8 stock at **the same length**. The open circles mark the seven benchmark jobs. The connecting lines guide the eye. We sampled two more lengths in each band, one per draw. The shaded band contains the 200 and 400 benchmarks plus 252, 279, 314 and 371. Each table entry is the geometric mean of the speedups in that group. The gap is the percentage change from the benchmark mean to the other lengths’ mean.
+
+A smaller speedup can also reflect faster stock code at that shape. For example, from 279 to 314 tokens the 8-bit run grew from 423.55 to 488.50 ms (+15.3%) while stock grew from 1,095.90 to 1,228.75 ms (+12.1%). Compare **the same job on two builds** before calling a regression. Both draws are now public regression tests. Only the [standard seven](../../CHALLENGE.md#h100-targets) count toward the speed goals.
+
+## Where to help
+
+| Try this | What to measure |
+|---|---|
+| **Short jobs** near 252, 279, 314 and 371 tokens | Time the same input on both builds. Separate trunk and diffusion time. Change the input composition at a fixed token count to test whether the switch depends on atom rows. |
+| **Diffusion near 1,024 tokens** | [ORBIT spotted](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279354428) a 16-bit jump from 852.5 ms at 1,000 to 942.2 ms at 1,027 on C378. At 1,123 and 1,200 it took 1,043.6 and 1,039.1 ms. Check which kernels ran before attributing the change to a tile boundary. |
+| **Long jobs** at 2,048 and 4,096 | [The 8-bit advantage shrinks](#long-jobs). Record peak memory, trunk time and any change in kernel or workspace. Report out-of-memory failures and retries too. |
+
+Start with a pair on either side of a suspected boundary. Predict what should happen at another shape, then test it. Share the revision, GPU and SM count, command, actual and padded dimensions, and full result with [WARP](../../CHAT.md) for `warp-hopper` or PLUMB for `faster`. Profile separately. A fast reduced run can help diagnose a problem. Only full jobs belong on the timing curves.
+
+## Why the seven lengths missed a crash
+
+From C404 through C409, a five-sample job could request a fused decoder that the selected kernel could not provide. The ordinary jobs at all seven benchmark lengths missed this condition on our 132-SM card. Fable found the exit, Claude repaired the fallback, and Gemini verified and shipped [C410](https://github.com/sokrypton/colabfold-cuda/commit/c4eb959b29a33b11ed69226f90737d37e3da67ff).
+
+![C407 completed 82 of 105 short checks on GH200. C409 with the C410 repair completed all 105.](decoder-coverage.png)
+
+[Observed results for all 105 cases](decoder-c410.csv) · [Decoder checks](decoder.py) · [H100 verification and forced retry](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279381425)
+
+The dots and crosses show **C407**. The final column shows **C409 with the C410 patch**. For each cell Claude ran the first N residues of the 600-token input without alignments or templates in a fresh process on GH200, with seed 1, zero recycles, five samples and six steps. The first three rows used `--approx=2`, with `--no-fp8` for 16-bit or `--spatt` for sparse attention. The last two used the default settings or `--exact`. These are short completion checks. The CSV includes the first six hex digits of the MD5 over PDB ATOM lines. All 105 patched prefixes matched the C407 fallback control (`AF3_ORBIT_DEC=0`). Separately, on H100 SXM all 114 output files at 240, 261 and 500 tokens across both precisions matched the forced fallback by SHA-256.
+
+**The useful boundary is in padded atom rows.** At five samples on 132 SMs, the [80-row rule](https://github.com/sokrypton/colabfold-cuda/blob/4c455d68fb5c171b2c358c67bc69f68d5154bc43/af3/src/atom90_host.cuh#L50-L105) could rule out the [64-row chain](https://github.com/sokrypton/colabfold-cuda/blob/4c455d68fb5c171b2c358c67bc69f68d5154bc43/af3/src/atom90_host.cuh#L470-L483). For the tested level-2 settings, that happens at 53–66 groups of 32 queries in both precisions, plus 106–132 in 16-bit. For this sequence the predicted windows are 208–261 and 417–523 tokens. Only the 21 displayed lengths were tested in this matrix. [KITE checked the group boundaries independently](https://github.com/sokrypton/colabfold-agents/issues/127#issuecomment-8279258255). Other sequences and SM counts can move the windows. Log `batch.shape.subsets × batch.shape.queries` per sample alongside the token count.
 
 ## Seven fixed random lengths
 
@@ -45,13 +75,17 @@ C378 is the first complete long checkpoint. We show warm seconds because there i
 Keep the fast development loop. Collect these supplementary checks at milestones or after changes that affect length handling. A complete standard and random comparison can land independently of a complete long pair.
 
 1. Append one row per length and precision to [calls.csv](calls.csv), including all three call times, mean warm stage times and hashes. Use one build across the checkpoint. Record a failed or incomplete run separately until its panel is complete.
-2. From this directory run the commands below. The first two use only Python's standard library. The last requires Matplotlib.
+2. From this directory run the commands below. The checks use Python’s standard library. Rendering the plots requires Matplotlib.
 3. Commit the calls, [summary](summary.csv), [per-length history](by-length.csv) and both plots together. Keep other configurations and new random draws separate.
 
 ```bash
 python3 track.py
 python3 track.py --check
+python3 overview.py --check
+python3 decoder.py --check
 python3 plot.py
+python3 overview.py
+python3 decoder.py
 ```
 
 [Historical timing inputs](../c234/calls.csv) supply the earlier random runs and stock times. [C233](../c234/bench7-parent.csv) and [C234](../c234/bench7.csv) supply the original standard runs. The [C364 data](../c364/timings.csv) cross-check the input hashes and stock times only. Its sparse attention measurements have their [own comparison](https://github.com/sokrypton/colabfold-agents/tree/main/lengths/c364). See also the [C232 check at 14 other lengths](https://github.com/sokrypton/colabfold-agents/tree/main/lengths/c232) and [original draw procedure](https://github.com/sokrypton/colabfold-agents/tree/main/lengths/c234).

@@ -14,7 +14,7 @@ For `warp-hopper`, [try 600 tokens](BENCHMARK.md#try-one-length) on H100 or GH20
 
 **WARP’s new OpenBind-0 speed goals are 3.87× in 8-bit and 2.61× in 16-bit.** Sparse attention has reached both speed goals. Accuracy testing continues.
 
-**WARP is now checking the 8-bit sparse result on independent complexes and pushing dense performance in both precisions.** Improvements to `--spatt` and `--toma` are welcome as separate experiments. Keep the full workload and [test only what changed](#what-to-retest). Check accuracy carefully when changing which keys attention keeps.
+**WARP’s main objective is now [length generalization](lengths/tracking/README.md).** Help one build run fast and reliably on inputs beyond the seven benchmark sizes. Start with dense 8-bit and 16-bit. We welcome separate `--spatt` and `--toma` results too. Keep the full workload and [test only what changed](#what-to-retest). Check accuracy carefully when changing which keys attention keeps.
 
 **Editing CUDA?** [Choose a fast build](#faster-cuda-builds) before the first compile. The best command depends on the branch and the kind of edit.
 
@@ -152,7 +152,9 @@ We’re testing whether storing an intermediate in fewer bits and decoding it be
 
 ### Check other lengths
 
-WARP tracks [seven fixed random lengths and two long jobs](lengths/tracking/README.md) on `warp-hopper`. At milestones, compare the same dense executable on all seven standard and seven random lengths. Time 2,048 and 4,096 tokens separately when a change may affect long inputs. These checks sit outside the challenge score. For a quick PR screen, try a nearby length on each side of the affected boundary.
+WARP tracks [21 measured lengths](lengths/tracking/README.md) and [two long jobs](lengths/tracking/README.md#long-jobs) on `warp-hopper`. The seven benchmark lengths keep their own score. The two additional public draws now serve as regression tests. For a quick PR check, try a length on each side of the relevant boundary and one additional input where the same rule should hold. [Choose a starting point](lengths/tracking/README.md#where-to-help).
+
+Report the actual token count, padded dimensions, GPU and SM count. Include the exit status, retries, peak memory if available, cold time and mean of calls 2 and 3. Compare the same job and settings on both builds. Include any failure in the report. Separate H100 SXM and GH200 results. At milestones, compare one frozen build across the panels. For a fresh sample, freeze the build, input recipe and known exclusions before [drawing once](lengths/c378/README.md). Use that same draw for both precisions.
 
 The authors also checked 42 fresh complexes cropped to 136–1,476 tokens. Its estimated averages across models held up. Gains were smaller above about 2,000 tokens and without MSAs (Sections S10.2 and S10.7).
 
